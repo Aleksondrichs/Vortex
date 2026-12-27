@@ -19,7 +19,8 @@ final class Dashboard extends Screen {
     private String status="";
     private Profiles.Slot s;
     private long due;
-    Dashboard(){super(Text.literal("Vortex"));}
+    Dashboard(){this(0);}
+    Dashboard(int page){super(Text.literal("Vortex"));tab=page;}
     private void save(){
         try{Vortex.p.save();due=0;}
         catch(IOException e){status="Could not save. Check disk permissions.";due=0;}
@@ -44,8 +45,8 @@ final class Dashboard extends Screen {
         btn(a,b,144,label+(state?"   ON":"   OFF"),()->{action.run();changed();clearAndInit();});
     }
     private void number(int row,String name,float value,float step,float min,float max,Consumer<Float> set){
-        int top=tab==3 ? 89+(row-3)*20 : 48+row*19;
-        btn(0,top,148,name+"   "+String.format(Locale.ROOT,"%.2f",value),()->{set.accept(Math.clamp(0f,min,max));changed();clearAndInit();});
+        int top=tab==3 ? 89+(row-3)*20 : tab==1 ? 45+row*18 : 48+row*19;
+        btn(0,top,148,name+"   "+String.format(Locale.ROOT,"%.2f",value),()->{set.accept(Math.clamp(name.equals("Size")?1f:0f,min,max));changed();clearAndInit();});
         btn(150,top,22,"-",()->{set.accept(Math.max(min,value-step));changed();clearAndInit();});
         btn(174,top,22,"+",()->{set.accept(Math.min(max,value+step));changed();clearAndInit();});
         field(203,top,87,Float.toString(value),v->{
@@ -54,6 +55,7 @@ final class Dashboard extends Screen {
         });
     }
     private String held(){
+        if(client.player==null)return "minecraft:air";
         var stack=off?client.player.getOffHandStack():client.player.getMainHandStack();
         return Registries.ITEM.getId(stack.getItem()).toString();
     }

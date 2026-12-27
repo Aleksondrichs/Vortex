@@ -86,7 +86,7 @@ namespace Vortex {
             var pattern=new Regex(@"(?m)^MaxMemAlloc=[^\r\n]*");
             if(!pattern.IsMatch(cfg)) throw new InvalidDataException("Set memory in the instance settings.");
             if(gib!=Memory()) AtomicWrite(Settings,pattern.Replace(cfg,"MaxMemAlloc="+(gib*1024)));
-            if(name.Length>0) AtomicWrite(LastName,name);
+            AtomicWrite(LastName,name);
         }
         public static string Arguments(string mode,string name,bool vanilla=false) {
             var args="-d \""+Data+"\"";
@@ -347,7 +347,7 @@ namespace Vortex {
         void PlayPage(){
             Caption("JAVA EDITION    /    1.21.11",56,133,298,25,11,accent,true);
             Caption("VORTEX",49,160,287,85,40,white,true);
-            Caption(profile==0?"Your client. Your loadout.":"Original Minecraft.",56,245,250,42,12,white);
+            Caption(profile==0?"Fabric Edition":"Original Minecraft.",56,245,250,42,12,white);
             ButtonAt("Open game folder   ↗",56,337,196,40,muted,()=>Folder(profile==0?Runtime.Game:Path.Combine(Runtime.Data,@"instances\Vanilla12111\minecraft")));
             Caption("LAUNCH SETTINGS",655,121,255,24,11,white,true);
             Caption("Instance",655,165,83,23,10,hint);
@@ -394,7 +394,7 @@ namespace Vortex {
             Caption("Play online installs the selected preset from Modrinth. Offline play uses only cached files. Base removes Vortex-managed extras on launch. Restart the game to change presets.",55,401,395,102,10,hint);
             ButtonAt("Back to Play",56,505,397,36,muted,()=>Render(0));
             Caption("INCLUDED WITH "+presets[preset].ToUpperInvariant(),516,182,397,26,10,accent,true);
-            string[] details={"Sodium   /   terrain renderer","Lithium   /   game logic","FerriteCore   /   memory","ImmediatelyFast   /   UI and rendering","EntityCulling   /   hidden geometry","Dynamic FPS   /   background load","BadOptimizations   /   client overhead","Cloth Config   /   settings library","More Culling   /   block faces","FastQuit   /   world saving","ThreadTweak   /   worker scheduling"};
+            string[] details={"Sodium   /   terrain renderer","Lithium   /   game logic","FerriteCore   /   memory","ImmediatelyFast   /   UI and rendering","EntityCulling   /   hidden geometry","Dynamic FPS   /   background load","Cloth Config   /   settings library","More Culling   /   block faces","FastQuit   /   world saving","ThreadTweak   /   worker scheduling"};
             for(int i=0;i<Packs.Count(preset);i++)Caption(details[i],517,215+i*28,415,26,10,white);
             if(preset==0)Caption("Vortex and Fabric API. Choose the Vanilla instance on Play for servers that require unmodified Minecraft.",517,224,370,116,11,hint);
         }

@@ -27,6 +27,10 @@ jobs:
             gradle/wrapper/
   smoke:
     needs: mod
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [base, full]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -37,17 +41,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '9.2.1'
-      - run: python3 installer/verify-mods.py
+      - if: matrix.preset == 'full'
+        run: python3 installer/verify-mods.py
       - name: Launch Minecraft under a virtual display
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           VORTEX_SMOKE: '1'
-          VORTEX_PERF_TEST: '1'
+          PRESET: ${{ matrix.preset }}
         run: |
           set -o pipefail
           timeout 240 xvfb-run -a gradle --no-daemon runClient | tee smoke.log
           grep -q VORTEX_READY smoke.log
-          grep -q 'sodium 0.8' smoke.log || grep -q 'sodium .*0.8' smoke.log
+          test "$(grep -c VORTEX_LAYOUT smoke.log)" = 6
+          if [ "$PRESET" = full ]; then grep -q 'sodium .*0.8' smoke.log; fi
   installer:
     needs: mod
     runs-on: windows-latest

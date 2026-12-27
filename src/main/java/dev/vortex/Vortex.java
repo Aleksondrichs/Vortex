@@ -52,6 +52,20 @@ public final class Vortex implements ClientModInitializer {
         for(int y=0;y<8;y++)for(int x=0;x<16;x++)img.setColorArgb(x,y,argb);
         tex.upload();applied=argb;
     }
+    private static void verifyLayout(net.minecraft.client.gui.screen.Screen screen){
+        var controls=screen.children().stream()
+            .filter(net.minecraft.client.gui.widget.ClickableWidget.class::isInstance)
+            .map(net.minecraft.client.gui.widget.ClickableWidget.class::cast).toList();
+        if(controls.size()<4)throw new IllegalStateException("Missing screen controls");
+        for(int i=0;i<controls.size();i++)for(int k=0;k<i;k++){
+            var a=controls.get(i);
+            var b=controls.get(k);
+            if(a.getX()<b.getX()+b.getWidth()&&a.getX()+a.getWidth()>b.getX()
+                &&a.getY()<b.getY()+b.getHeight()&&a.getY()+a.getHeight()>b.getY())
+                throw new IllegalStateException("Overlapping Vortex controls: "+a.getMessage().getString()+" and "+b.getMessage().getString());
+        }
+        System.out.println("VORTEX_LAYOUT "+screen.getClass().getName()+" "+controls.size());
+    }
     public void onInitializeClient(){
         try{p=Profiles.load(folder.resolve("profiles.json"));}
         catch(IOException e){e.printStackTrace();return;}
@@ -68,6 +82,14 @@ public final class Vortex implements ClientModInitializer {
             while(!left.isEmpty()&&left.peek()<cut)left.remove();
             while(!right.isEmpty()&&right.peek()<cut)right.remove();
             if(SMOKE && c.getOverlay()==null && c.currentScreen!=null && ++frames>30){
+                if(frames<=60){
+                    if((frames-31)%5==0){
+                        int page=(frames-31)/5;
+                        c.setScreen(page==5?new ItemFolders(c.currentScreen):new Dashboard(page));
+                        verifyLayout(c.currentScreen);
+                    }
+                    return;
+                }
                 tint(c);
                 System.out.println("VORTEX_READY "+c.currentScreen.getClass().getName());
                 c.scheduleStop();
