@@ -5,7 +5,7 @@
   "client": [
     "HandMixin",
     "OverlayAccess",
-    "MouseMixin"
+    "MouseMixin", "CrosshairMixin"
   ],
   "injectors": {
     "defaultRequire": 1

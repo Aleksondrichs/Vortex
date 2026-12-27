@@ -72,6 +72,7 @@ final class Dashboard extends Screen {
             case 3 -> hud();
             case 4 -> texturePanel();
         }
+        if(tab==0&&client.getServer()!=null&&!client.getServer().isRemote())btn(0,191,113,"Host LAN world",()->client.setScreen(new net.minecraft.client.gui.screen.OpenToLanScreen(this)));
         btn(215,191,75,"Done",this::close);
     }
     private void profiles(){
@@ -123,6 +124,7 @@ final class Dashboard extends Screen {
         number(3,"HUD X",s.hudX,4,0,width,v->s.hudX=v.intValue());
         number(4,"HUD Y",s.hudY,4,0,height,v->s.hudY=v.intValue());
         number(5,"Reticle gap",s.gap,1,0,20,v->s.gap=v.intValue());
+        btn(0,169,290,"Drag HUD into position",()->client.setScreen(new HudMove(this)));
         number(6,"Line size",s.length,1,1,35,v->s.length=v.intValue());
     }
     private void texturePanel(){
@@ -161,7 +163,7 @@ final class Dashboard extends Screen {
             label(ctx,124,"Drop one square PNG here. 16–1024 pixels.");
             label(ctx,137,"Saved overrides: "+s.textures.size());
         }
-        label(ctx,196,textRenderer.trimToWidth(Textures.busy?"Reloading resources...":status,208));
+        if(tab!=0||client.getServer()==null||client.getServer().isRemote())label(ctx,196,textRenderer.trimToWidth(Textures.busy?"Reloading resources...":status,208));
         super.render(ctx,mx,my,delta);
     }
     private void label(DrawContext c,int b,String text){c.drawTextWithShadow(textRenderer,text,x,y+b,0xffded8ed);}

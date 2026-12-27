@@ -1,5 +1,9 @@
 package dev.vortex;
 
+import net.fabricmc.fabric.api.client.screen.v1.*;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.text.Text;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -48,6 +52,10 @@ public final class Vortex implements ClientModInitializer {
     public void onInitializeClient(){
         try{p=Profiles.load(folder.resolve("profiles.json"));}
         catch(IOException e){e.printStackTrace();return;}
+        ScreenEvents.AFTER_INIT.register((mc,screen,w,h)->{
+            if(screen instanceof TitleScreen) Screens.getButtons(screen).add(ButtonWidget.builder(
+                Text.literal("Vortex Friends"),b->mc.setScreen(new Friends(screen))).dimensions(6,6,104,20).build());
+        });
         var key=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.vortex.menu",344,KeyBinding.Category.MISC));
         ClientTickEvents.END_CLIENT_TICK.register(c->{
             long cut=System.nanoTime()-1000000000L;
@@ -66,6 +74,9 @@ public final class Vortex implements ClientModInitializer {
         HudRenderCallback.EVENT.register((ctx,t)->draw(ctx,MinecraftClient.getInstance()));
     }
     private static final EquipmentSlot[] ARMOR={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
+    public static boolean customCrosshair(){
+        return p.current().reticle && MinecraftClient.getInstance().options.getPerspective().isFirstPerson();
+    }
     static void draw(DrawContext ctx,MinecraftClient c){
         if(c.player==null||c.options.hudHidden)return;
         var s=p.current();
@@ -75,7 +86,7 @@ public final class Vortex implements ClientModInitializer {
         if(s.clicks){line(ctx,c,x,y,left.size()+" | "+right.size()+" CPS");y+=13;}
         if(s.coords){var b=c.player.getBlockPos();line(ctx,c,x,y,b.getX()+"  "+b.getY()+"  "+b.getZ());y+=13;}
         if(s.armor)for(var slot:ARMOR){ctx.drawItem(c.player.getEquippedStack(slot),x,y);x+=18;}
-        if(s.reticle){
+        if(customCrosshair()){
             int a=ctx.getScaledWindowWidth()/2,b=ctx.getScaledWindowHeight()/2,g=s.gap,l=s.length,k=0xff000000|s.cross;
             ctx.fill(a-g-l,b,a-g,b+1,k);ctx.fill(a+g+1,b,a+g+l+1,b+1,k);
             ctx.fill(a,b-g-l,a+1,b-g,k);ctx.fill(a,b+g+1,a+1,b+g+l+1,k);
