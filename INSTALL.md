@@ -5,15 +5,21 @@
 1. Download **Vortex-Windows** from a passing [GitHub Actions build](https://github.com/Aleksondrichs/Vortex/actions/workflows/build.yml) while signed into GitHub. Extract the ZIP and open **VortexClient-Setup.exe**. The preview is unsigned.
 2. Open **Vortex Client** from your desktop or Start menu. Choose **Play online**. Keep the network connected for this first run. Vortex downloads and checks the portable Prism Launcher engine, then starts your isolated Vortex instance. No separate Minecraft Launcher, Java installation or Fabric installer is required.
 3. Complete Prism's initial setup and sign in with the Microsoft account that owns Minecraft Java. Only enter credentials on Microsoft's own sign-in page. If the setup wizard returns to the launcher, select Play online again. Prism obtains Java, Minecraft 1.21.11 and Fabric Loader 0.18.6. Vortex and Fabric API 0.141.3 are included in setup.
-4. After the first successful online game start, close Minecraft. For local singleplayer, enter your Minecraft name and choose **Play offline**. Keep using the same name for consistent local player data. Offline play uses Prism's account checks and existing cached game files. Authenticated servers require online play.
+4. After the first successful online game start, close Minecraft. For local singleplayer, enter your Minecraft name under Options, save and choose **Play offline**. Keep using the same name for consistent local player data. Offline play uses Prism's account checks and existing cached game files. Authenticated servers require online play.
 
 ## Updating
 
-Close Minecraft, Prism and Vortex. Run the new setup over the existing installation. No sign-in or network is required to apply the downloaded update. An expired Microsoft session, deleted data or a new game version may still require an online launch. Account management is available through **Accounts & settings**.
+Close Minecraft, Prism and Vortex. Run the new setup over the existing installation. No sign-in or network is required to apply the downloaded update. An expired Microsoft session, deleted data or a new game version may still require an online launch. Account management is available through **Accounts**.
+
+## Performance and server rules
+
+**Base** runs Vortex with Fabric API and no managed extras. **Balanced** installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling and Dynamic FPS. **Performance** adds More Culling, FastQuit, ThreadTweak and Cloth Config. Choose a preset, then use Play online once to download its pinned Modrinth files and check their SHA-512 digests. Offline launches reuse the cache. Use Base if you have just upgraded and have no internet. Avoid installing duplicate copies manually. Close the game before switching presets.
+
+The separate **Vanilla** instance launches Minecraft 1.21.11 without Fabric, Vortex or the optional mods. Select it with the Instance button on Play. It keeps its worlds, settings and server list separate. Use it when the server does not allow mods. Always follow server requirements, including any required client.
 
 ## Storage
 
-The launcher lives under `%LOCALAPPDATA%\VortexClient`. Its dedicated Prism root is `data`. Game files are in `data\instances\Vortex\minecraft`. Open **Game files** for direct access. This launcher ignores official launcher profiles. If moving from the old mod-only build, close Minecraft and copy your own saves and config/vortex into this new instance. Do not copy old launcher credentials or duplicate mods.
+The launcher lives under `%LOCALAPPDATA%\VortexClient`. Its dedicated Prism root is `data`. Game files are in `data\instances\Vortex\minecraft`. Open **Open game folder** for direct access. This launcher ignores official launcher profiles. If moving from the old mod-only build, close Minecraft and copy your own saves and config/vortex into this new instance. Do not copy old launcher credentials or duplicate mods.
 
 ## Controls
 - Open a world and press Right Shift. Rebind the menu under Controls → Miscellaneous.
@@ -21,7 +27,11 @@ The launcher lives under `%LOCALAPPDATA%\VortexClient`. Its dedicated Prism root
 - **Hands** adjusts whichever hand you select. Per item creates or removes a separate override for the held item. Sizes and translations affect the hand and item together. Angles are in degrees. Use +/− or type a value. The left label resets to the minimum allowed nonnegative value.
 - **Colors** accepts six-digit RGB values, e.g. A264FF. The glint is global within a slot and triggers a resource reload. The custom reticle replaces the vanilla first-person crosshair and its attack indicator.
 - **HUD** moves the counters as one group. Click or drag and press Escape.
-- **Textures** accepts a vanilla item ID such as diamond_sword. Drag one square power-of-two PNG (16–1024 pixels, up to 8 MiB) onto the game window. Wait for the reload. Standard flat textures work best. Items with multiple sprites, block models or custom renderers may require other texture paths. This does not edit the source PNG.
+- **PvP** shows your equipment durability as a percent or remaining/max, damage taken, warnings, held items, movement keys, sprint state, session time and ping. Turn on Armor HUD if you previously disabled it. Set warning thresholds with the number controls. For a center dot and outline, also enable Reticle in Colors.
+
+## Custom textures
+
+Open Minecraft **Options → Item PNGs**. Choose Held item or enter a vanilla ID such as diamond_sword. Click Open this item's PNG folder and drag in one square PNG with any name (16–1024 pixels, power of two, up to 8 MiB). Click Apply PNG to copy it into the active profile and reload. Restore default leaves your original file untouched. Replace the file and apply again to update. Folder paths are config/vortex/items/slot-1/diamond_sword and so on. Flat sprites work best. Multilayer items, shields, blocks and special models may use different texture paths.
 - **Vortex Friends** on the title screen stores names and addresses locally. Use host:port. Click an entry to edit, Save to store, Join to connect. A changed nickname creates another entry. In singleplayer use Slots → Host LAN world to open Minecraft's LAN dialog. Anyone with network access may join a vanilla LAN game. Use a trusted network. No automatic port forwarding or relay.
 
 ## Data and removal

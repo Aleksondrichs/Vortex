@@ -8,7 +8,7 @@ Read [INSTALL.md](INSTALL.md) for running the Fabric preview. See [FEATURES.md](
 | 2 · Combat visuals | Partial | Visually check both hands, per-item transforms, damage alpha, reticle and glints. Add independent arm transforms and swing curves. |
 | 3 · Texture Studio | Partial | Test diamond_sword PNG, switching slots and disk reload in game. Extend to nonstandard model paths, picker, preview and pixel editing. |
 | 4 · Modules | Partial | Add a module registry, favorites and search. Split counters into independent anchors. |
-| 5 · Performance | Pending | Profile with and without Vortex on the same instance and world. |
+| 5 · Performance | Partial | Profile with and without Vortex on the same instance and world. |
 | 6 · Standalone launcher | Partial | Native Windows C# UI and portable Prism backend. Test a real licensed online launch and cached offline world on the same PC. No user login required for installer upgrades. |
 | 7 · Local connections | Partial | Test saved addresses with two clients. LAN shortcut has vanilla trust boundaries. Design device pairing before presence and messaging. |
 | 8 · Other modules | Pending | Inventory, audio, replay and optional network-specific tools. |
@@ -26,3 +26,9 @@ Next session should exercise a world and verify the controls visually, including
 ## Windows launcher 0.2 · [Installer build](https://github.com/Aleksondrichs/Vortex/actions/runs/52121013807)
 
 The native desktop app and new installer supersede the earlier mod-only installer. Verified the launcher GUI by rendering it locally, saved a RAM value and checked offline command generation. The Windows job exercised the setup executable, downloaded and checked the portable engine, ran its version command, reinstalled and removed the app with sentinel data preserved. No account data was used in CI. A signed-in game launch and offline re-launch still need a real account. The separate Linux smoke test exercises the Fabric mod only.
+
+## Vortex 0.3 · [Verified build](https://github.com/Aleksondrichs/Vortex/actions/runs/52125063749)
+
+The Windows installer, core tests and two Minecraft startup jobs passed. In both Base and Performance, the test opened Slots, Hands, Colors, HUD, PvP and Item PNGs for five ticks each and checked the widget rectangles. The Windows job exercised downloads, SHA-512 validation, cached preset switching, the isolated vanilla manifest, reinstall and removal. Excluded Sodium Extra due to loader requirements and BadOptimizations after startup failure. Prior trial builds should not be used.
+
+Next, measure FPS and frame time on the same world with each preset, test item replacement and wear in-world, verify HUD dragging across UI scales, and join a server using the separate vanilla profile. No server-wide compatibility or FPS guarantee.
