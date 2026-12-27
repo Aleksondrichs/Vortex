@@ -53,6 +53,11 @@ public final class Vortex implements ClientModInitializer {
             long cut=System.nanoTime()-1000000000L;
             while(!left.isEmpty()&&left.peek()<cut)left.remove();
             while(!right.isEmpty()&&right.peek()<cut)right.remove();
+            if("1".equals(System.getenv("VORTEX_SMOKE")) && c.getOverlay()==null && c.currentScreen!=null){
+                System.out.println("VORTEX_READY "+c.currentScreen.getClass().getName());
+                c.scheduleStop();
+                return;
+            }
             if(c.player==null)return;
             if(!started){started=true;Textures.apply(c,System.out::println);}
             tint(c);
