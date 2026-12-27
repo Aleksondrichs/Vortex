@@ -51,7 +51,7 @@ jobs:
           PRESET: ${{ matrix.preset }}
         run: |
           set -o pipefail
-          timeout 240 xvfb-run -a python3 installer/screens.py | tee smoke.log
+          timeout 240 xvfb-run -a gradle --no-daemon runClient | tee smoke.log
           grep -q VORTEX_READY smoke.log
           test "$(grep -c VORTEX_LAYOUT smoke.log)" = 8
           if [ "$PRESET" = full ]; then
@@ -59,10 +59,11 @@ jobs:
               grep -F "VORTEX_MOD $mod |" smoke.log
             done
           fi
+      - run: python3 installer/screens.py
       - uses: actions/upload-artifact@v6
         with:
           name: Vortex-Screens-${{ matrix.preset }}
-          path: vortex-screen-*.png
+          path: run/screenshots/vortex-screen-*.png
           if-no-files-found: error
   installer:
     needs: mod

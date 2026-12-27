@@ -1,10 +1,8 @@
-"""Capture the two UI test frames in the isolated CI virtual display."""
-import subprocess
-from PIL import ImageGrab
-with subprocess.Popen(["gradle","--no-daemon","runClient"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True) as game:
-    for line in game.stdout:
-        print(line,end="",flush=True)
-        for frame in ("49","69"):
-            if "VORTEX_CAPTURE_"+frame in line:
-                ImageGrab.grab(xdisplay=None).save("vortex-screen-"+frame+".png")
-    raise SystemExit(game.wait())
+from pathlib import Path
+from PIL import Image
+files=list(Path('run/screenshots').glob('vortex-screen-*.png'))
+assert len(files)==2,files
+for path in files:
+    image=Image.open(path).convert("RGB")
+    assert image.width>=320 and image.height>=200 and len(set(image.getdata()))>24, path
+    print("Validated",path,image.size)

@@ -95,8 +95,7 @@ public final class Vortex implements ClientModInitializer {
             if(SMOKE && c.getOverlay()==null && c.currentScreen!=null && ++frames>30){
                 if(frames==49||frames==69){
                     try{
-                        System.out.println("VORTEX_CAPTURE_"+frames);
-                        Thread.sleep(1100);
+                        net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(c.runDirectory,"vortex-screen-"+frames+".png",c.getFramebuffer(),1,msg->System.out.println(msg.getString()));
                     }catch(Exception e){e.printStackTrace();}
                 }
                 if(frames<=70){
@@ -107,6 +106,7 @@ public final class Vortex implements ClientModInitializer {
                     }
                     return;
                 }
+                if(frames<105)return;
                 tint(c);
                 System.out.println("VORTEX_READY "+c.currentScreen.getClass().getName());
                 c.scheduleStop();
