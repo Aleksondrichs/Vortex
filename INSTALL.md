@@ -5,7 +5,7 @@
 1. Download **Vortex-Windows** from a passing [GitHub Actions build](https://github.com/Aleksondrichs/Vortex/actions/workflows/build.yml) while signed into GitHub. Extract the ZIP and open **VortexClient-Setup.exe**. The preview is unsigned.
 2. Open **Vortex Client** from your desktop or Start menu. Choose **Play online**. Keep the network connected for this first run. Vortex downloads and checks the portable Prism Launcher engine, then starts your isolated Vortex instance. No separate Minecraft Launcher, Java installation or Fabric installer is required.
 3. Complete Prism's initial setup and sign in with the Microsoft account that owns Minecraft Java. Only enter credentials on Microsoft's own sign-in page. If the setup wizard returns to the launcher, select Play online again. Prism obtains Java, Minecraft 1.21.11 and Fabric Loader 0.18.6. Vortex and Fabric API 0.141.3 are included in setup.
-4. After the first successful online game start, close Minecraft. For local singleplayer, enter your Minecraft name under Options, save and choose **Play offline**. Keep using the same name for consistent local player data. Offline play uses Prism's account checks and existing cached game files. Authenticated servers require online play.
+4. After the first successful online game start, close Minecraft. For local singleplayer, choose **Play offline**. You can save the name in Options or confirm one when Prism prompts. Keep using the same name for consistent local player data. Offline play uses Prism's account checks and existing cached game files. Authenticated servers require online play.
 
 ## Updating
 
@@ -13,7 +13,7 @@ Close Minecraft, Prism and Vortex. Run the new setup over the existing installat
 
 ## Performance and server rules
 
-**Base** runs Vortex with Fabric API and no managed extras. **Balanced** installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling and Dynamic FPS. **Performance** adds More Culling, FastQuit, ThreadTweak and Cloth Config. Choose a preset, then use Play online once to download its pinned Modrinth files and check their SHA-512 digests. Offline launches reuse the cache. Use Base if you have just upgraded and have no internet. Avoid installing duplicate copies manually. Close the game before switching presets.
+**Base** runs Vortex with Fabric API and no managed extras. **Balanced** installs Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling and Dynamic FPS. **Performance** adds More Culling, FastQuit, ThreadTweak and Cloth Config. Choose a preset and press Play. Online launches allow optional downloads up to 4.5 seconds before continuing with available verified files. Late downloads are cached for next time while Vortex remains open. Offline launches use installed and cached mods without contacting Modrinth. Missing extras are skipped automatically, including any that need a missing Cloth Config. Neither mode changes your selected preset. The launcher preserves damaged Vortex-managed JARs with a .disabled suffix. This fallback does not replace the first online game installation or account verification. Avoid installing duplicate copies manually. Close the game before switching presets.
 
 The separate **Vanilla** instance launches Minecraft 1.21.11 without Fabric, Vortex or the optional mods. Select it with the Instance button on Play. It keeps its worlds, settings and server list separate. Use it when the server does not allow mods. Always follow server requirements, including any required client.
 

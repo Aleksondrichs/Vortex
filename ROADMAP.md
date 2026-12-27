@@ -32,3 +32,7 @@ The native desktop app and new installer supersede the earlier mod-only installe
 The Windows installer, core tests and two Minecraft startup jobs passed. In both Base and Performance, the test opened Slots, Hands, Colors, HUD, PvP and Item PNGs for five ticks each and checked the widget rectangles. The Windows job exercised downloads, SHA-512 validation, cached preset switching, the isolated vanilla manifest, reinstall and removal. Excluded Sodium Extra due to loader requirements and BadOptimizations after startup failure. Prior trial builds should not be used.
 
 Next, measure FPS and frame time on the same world with each preset, test item replacement and wear in-world, verify HUD dragging across UI scales, and join a server using the separate vanilla profile. No server-wide compatibility or FPS guarantee.
+
+## 0.3.1 · Launcher reliability
+
+Configure Windows TLS defaults before the engine fast path. Do not fetch optional extras offline. Use the existing verified JAR or cached copy, skip unavailable dependencies and retry on future online starts. The launch regression harness substitutes a process handoff callback and simulates missing Sodium, a secure-channel failure, a slow CDN and a damaged managed JAR. The separate Windows installer test runs the actual downloader in a second process after Prism is installed. A live signed-in world launch remains a user-device test.
