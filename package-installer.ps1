@@ -6,7 +6,7 @@ if (!(Test-Path 'build/libs/VortexClient-1.21.11.jar')) { throw 'Run the Gradle 
 $payload = Join-Path $PSScriptRoot 'build/setup'
 New-Item -ItemType Directory -Force $payload | Out-Null
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $csc /nologo /target:winexe /platform:x64 /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$payload\VortexClient.exe" installer\Vortex.cs
+& $csc /nologo /target:winexe /platform:x64 /r:System.IO.Compression.FileSystem.dll /r:System.IO.Compression.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$payload\VortexClient.exe" installer\Vortex.cs
 if ($LASTEXITCODE) {throw 'Could not compile Vortex'}
 function Receive-Dependency([string]$Uri,[string]$Target,[string]$Expected) {
     $hostName = ([uri]$Uri).Host

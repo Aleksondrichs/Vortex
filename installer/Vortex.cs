@@ -40,7 +40,7 @@ namespace Vortex {
                 string zip = Path.Combine(temp, "prism.zip");
                 string stage = Path.Combine(temp, "unpack");
                 using (var web = new WebClient()) {
-                    web.Headers[HttpRequestHeader.UserAgent] = "VortexClient/0.3.1";
+                    web.Headers[HttpRequestHeader.UserAgent] = "VortexClient/0.4.0";
                     web.DownloadProgressChanged += (sender,e) => progress(e.ProgressPercentage);
                     await web.DownloadFileTaskAsync(new Uri(Download), zip);
                 }
@@ -178,7 +178,7 @@ namespace Vortex {
                 using(var web=new WebClient())
                 using(var deadline=new CancellationTokenSource(20000))
                 using(deadline.Token.Register(web.CancelAsync)){
-                    web.Headers[HttpRequestHeader.UserAgent]="Aleksondrichs/Vortex-Launcher/0.3.1";
+                    web.Headers[HttpRequestHeader.UserAgent]="Aleksondrichs/Vortex-Launcher/0.4.0";
                     await web.DownloadFileTaskAsync(new Uri(mod[1]),tmp).ConfigureAwait(false);
                 }
                 if(!Valid(tmp,mod[2]))throw new InvalidDataException("Invalid package");
@@ -407,9 +407,10 @@ namespace Vortex {
                 int dest=i;
                 ButtonAt(tabs[i],274+i*120,10,106,44,i==page?muted:panel,()=>{Save();Render(dest);});
             }
+            ButtonAt("Mods",672,14,119,37,muted,()=>{using(var view=new Browser())view.ShowDialog(this);});
             ButtonAt("Accounts  ↗",807,14,143,37,muted,()=>Launch("settings"));
             status=Caption(message,28,596,790,42,10,hint);
-            Caption("VORTEX   0.3.1",838,596,121,26,10,accent,true);
+            Caption("VORTEX   0.4.0",838,596,121,26,10,accent,true);
             if(page==0)PlayPage();else if(page==1)Options();else Performance();
             ResumeLayout();Invalidate(true);
         }
@@ -498,6 +499,191 @@ namespace Vortex {
                 if(minimize && mode!="settings")WindowState=FormWindowState.Minimized;
             } catch(Exception ex){Note(ex.Message);}
             finally {busy=false;}
+        }
+    }
+
+    internal sealed class Browser : Form {
+        const string API="https://api.modrinth.com/v2/";
+        const string Filter="?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.11%22%5D&include_changelog=false";
+        static readonly string Mods=Path.Combine(Runtime.Game,"mods");
+        public class Hit {public string project_id,title,author,description,client_side;}
+        public class Search {public Hit[] hits;}
+        public class Asset {public string filename,url;public Dictionary<string,string> hashes;public bool primary;}
+        public class Dep {public string dependency_type,project_id,version_id;}
+        public class Release {
+            public string id,project_id,version_number,version_type,name;
+            public string[] game_versions,loaders;
+            public Asset[] files;
+            public Dep[] dependencies;
+            public Asset Jar(){return files.Where(f=>f.filename.EndsWith(".jar")&&f.url.StartsWith("https://cdn.modrinth.com/data/"+project_id+"/",StringComparison.Ordinal)
+                &&f.hashes.ContainsKey("sha512")).OrderByDescending(f=>f.primary).FirstOrDefault();}
+            public bool Compatible(){return game_versions.Contains("1.21.11")&&loaders.Contains("fabric")&&version_type=="release"&&Jar()!=null;}
+        }
+        public class Meta {public string id,version;}
+        readonly TextBox query=new TextBox();
+        readonly ListBox results=new ListBox();
+        readonly Label info=new Label(),status=new Label();
+        readonly Button action=new Button();
+        readonly List<Release> choices=new List<Release>();
+        readonly List<string> descriptions=new List<string>();
+        readonly List<string> paths=new List<string>();
+        bool working;
+        static T Json<T>(string text){return new System.Web.Script.Serialization.JavaScriptSerializer{MaxJsonLength=16000000}.Deserialize<T>(text);}
+        static WebClient Client(){
+            var w=new WebClient{Encoding=Encoding.UTF8};
+            w.Headers[HttpRequestHeader.UserAgent]="Aleksondrichs/Vortex-Launcher/0.4";
+            return w;
+        }
+        static async Task<T> Get<T>(string endpoint){
+            using(var w=Client())return Json<T>(await w.DownloadStringTaskAsync(API+endpoint));
+        }
+        static async Task<Release> Find(string project){
+            var versions=await Get<Release[]>("project/"+Uri.EscapeDataString(project)+"/version"+Filter);
+            return versions.FirstOrDefault(v=>v.Compatible());
+        }
+        static Meta ReadMeta(string path){
+            using(var z=ZipFile.OpenRead(path)){
+                var entry=z.GetEntry("fabric.mod.json");
+                if(entry==null||entry.Length>1048576)return null;
+                using(var reader=new StreamReader(entry.Open()))return Json<Meta>(reader.ReadToEnd());
+            }
+        }
+        void Add(Control c,int x,int y,int w,int h,string text){
+            c.SetBounds(x,y,w,h);c.Text=text;c.BackColor=Color.FromArgb(29,44,65);c.ForeColor=Color.White;
+            if(c is Button)((Button)c).FlatStyle=FlatStyle.Flat;
+            Controls.Add(c);
+        }
+        void Btn(string label,int x,int width,Func<Task> run){
+            var b=new Button();Add(b,x,18,width,34,label);
+            b.Click+=async (sender,e)=>await Run(run);
+        }
+        async Task Run(Func<Task> run){
+            if(working)return;
+            working=true;results.Enabled=false;query.Enabled=false;
+            try{await run();}
+            catch(Exception e){status.Text=e.Message;}
+            finally{working=false;results.Enabled=true;query.Enabled=true;}
+        }
+        void Clear(){
+            results.Items.Clear();paths.Clear();choices.Clear();descriptions.Clear();info.Text="";action.Visible=false;
+        }
+        public Browser(){
+            Text="Vortex   /   Fabric 1.21.11   /   Mods";
+            Font=new Font("Segoe UI",10);BackColor=Color.FromArgb(12,19,32);
+            ClientSize=new Size(850,485);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;
+            StartPosition=FormStartPosition.CenterParent;
+            Add(query,18,22,225,30,"");
+            Btn("Search Modrinth",253,151,Discover);
+            Btn("Mod Menu",414,107,async delegate{query.Text="Mod Menu";await Discover();});
+            Btn("Installed",531,123,Installed);
+            Btn("Last runtime",664,166,Report);
+            Add(results,18,72,393,345,"");results.IntegralHeight=false;results.HorizontalScrollbar=true;
+            Add(info,425,72,406,281,"");info.Padding=new Padding(12);info.AutoEllipsis=true;
+            Add(action,425,367,406,50,"Install");action.Visible=false;
+            Add(status,18,431,813,44,"Search for a Fabric mod or inspect your local files.");
+            action.Click+=async (s,e)=>await Run(Choose);
+            query.KeyDown+=async(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;await Run(Discover);}};
+            results.SelectedIndexChanged+=(s,e)=>{
+                int i=results.SelectedIndex;if(i<0)return;
+                info.Text=descriptions[i];
+                action.Visible=choices.Count>0||paths.Count>0;
+                action.Text=choices.Count>0?"Review installation":paths.Count>0&&paths[i].EndsWith(".disabled")?"Enable on restart":"Disable on restart";
+            };
+            FormClosing+=(s,e)=>{if(working)e.Cancel=true;};
+            Shown+=async(s,e)=>await Run(Installed);
+        }
+        async Task Discover(){
+            Clear();status.Text="Checking release files for Fabric 1.21.11...";
+            var facets=Uri.EscapeDataString("[[\"project_type:mod\"],[\"categories:fabric\"],[\"versions:1.21.11\"],[\"client_side!=unsupported\"]]");
+            var response=await Get<Search>("search?limit=12&facets="+facets+"&query="+Uri.EscapeDataString(query.Text.Trim()));
+            foreach(var h in response.hits){
+                if(h.client_side=="unsupported")continue;
+                var r=await Find(h.project_id);
+                if(r==null)continue;
+                choices.Add(r);
+                descriptions.Add(h.title+"   /   "+h.author+"\n"+r.version_number+"   •   Fabric 1.21.11\n\n"+h.description+"\n\n"+r.Jar().filename);
+                results.Items.Add(h.title+"   ·   "+r.version_number);
+            }
+            status.Text=choices.Count+" matching releases from the first 12 search results.";
+            if(choices.Count>0)results.SelectedIndex=0;
+        }
+        Task Installed(){
+            Clear();
+            foreach(var path in Directory.GetFiles(Mods).Where(f=>f.EndsWith(".jar")||f.EndsWith(".jar.disabled"))){
+                string title=Path.GetFileName(path);
+                try{var meta=ReadMeta(path);if(meta!=null)title=meta.id+"   "+meta.version;}catch(Exception){title+=" (unreadable)";}
+                paths.Add(path);descriptions.Add(title+"\n\n"+path+"\n\nFile status only. Check Last runtime for loaded IDs.");
+                results.Items.Add((path.EndsWith(".disabled")?"OFF   ":"ON    ")+title);
+            }
+            status.Text="Close Minecraft before changing files. Managed extras follow the Performance preset.";
+            if(paths.Count>0)results.SelectedIndex=0;
+            return Task.FromResult(0);
+        }
+        Task Report(){
+            Clear();var path=Path.Combine(Runtime.Game,@"config\vortex\loaded-mods.txt");
+            if(!File.Exists(path)){status.Text="No report yet. Launch Vortex 0.4 first.";return Task.FromResult(0);}
+            foreach(string row in File.ReadAllLines(path)){descriptions.Add("Reported by Fabric at startup\n\n"+row);results.Items.Add(row);}
+            status.Text="Last recorded Fabric session   /   "+File.GetLastWriteTime(path)+"   /   "+results.Items.Count+" entries";
+            return Task.FromResult(0);
+        }
+        async Task Resolve(Release r,Dictionary<string,Release> plan){
+            if(plan.Count>32||!r.Compatible()||!Regex.IsMatch(r.project_id,"^[A-Za-z0-9]+$"))throw new IOException("Unsupported dependency");
+            if(plan.ContainsKey(r.project_id)){
+                if(plan[r.project_id].id!=r.id)throw new IOException("Conflicting dependency versions");
+                return;
+            }
+            if(r.project_id=="P7dR8mSH"&&File.Exists(Path.Combine(Mods,"fabric-api.jar")))return;
+            plan.Add(r.project_id,r);
+            foreach(var d in r.dependencies.Where(d=>d.dependency_type=="required")){
+                if(d.project_id==null)throw new IOException("Unsupported external dependency");
+                var dep=d.version_id==null?await Find(d.project_id):await Get<Release>("version/"+Uri.EscapeDataString(d.version_id));
+                if(dep==null||dep.project_id!=d.project_id)throw new IOException("Missing compatible dependency");
+                await Resolve(dep,plan);
+            }
+        }
+        async Task Choose(){
+            int i=results.SelectedIndex;if(i<0)return;
+            if(paths.Count>0){
+                string p=paths[i],n=Path.GetFileName(p);
+                if(n.StartsWith("vortex-managed-")||n.StartsWith("VortexClient-")||n=="fabric-api.jar")throw new IOException("Managed file. Use the launcher preset or Vanilla instead.");
+                File.Move(p,p.EndsWith(".disabled")?p.Substring(0,p.Length-9):p+".disabled");
+                await Installed();return;
+            }
+            status.Text="Checking dependencies...";
+            var plan=new Dictionary<string,Release>();
+            await Resolve(choices[i],plan);
+            if(plan.Count==0){status.Text="Included with Vortex.";return;}
+            if(MessageBox.Show(this,"Install executable mods from Modrinth?\n\n"+string.Join("\n",plan.Values.Select(v=>v.Jar().filename))+"\n\nClose the game first. Restart to apply.","Review downloads",MessageBoxButtons.OKCancel)!=DialogResult.OK){status.Text="Cancelled.";return;}
+            string stage=Directory.CreateDirectory(Path.Combine(Runtime.Data,Guid.NewGuid().ToString("N"))).FullName;
+            var files=new List<string>();var added=new Stack<string>();
+            try{
+                var ids=new HashSet<string>();
+                foreach(string p in Directory.GetFiles(Mods,"*.jar")){
+                    var meta=ReadMeta(p);if(meta!=null)ids.Add(meta.id);
+                }
+                foreach(var release in plan.Values){
+                    var asset=release.Jar();
+                    status.Text="Verifying "+asset.filename;
+                    var tmp=Path.Combine(stage,"store-"+release.project_id+".jar");
+                    using(var w=Client())await w.DownloadFileTaskAsync(asset.url,tmp);
+                    using(var sha=SHA512.Create())using(var stream=File.OpenRead(tmp))
+                        if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!=asset.hashes["sha512"])throw new IOException("Checksum mismatch");
+                    var meta=ReadMeta(tmp);
+                    if(meta==null||String.IsNullOrEmpty(meta.id))throw new IOException("Missing Fabric metadata");
+                    if(!ids.Add(meta.id)){
+                        if(release==choices[i])throw new IOException("Already installed: "+meta.id);
+                        continue;
+                    }
+                    if(Packs.List.Any(m=>m[1].Contains("/data/"+release.project_id+"/")))throw new IOException("This package is managed by Performance. Select Balanced or Performance there.");
+                    files.Add(tmp);
+                }
+                foreach(var path in files){
+                    string dest=Path.Combine(Mods,Path.GetFileName(path));
+                    File.Move(path,dest);added.Push(dest);
+                }
+                await Installed();status.Text="Installed. Restart Minecraft to load.";
+            }catch{while(added.Count>0)File.Delete(added.Pop());throw;}
+            finally{Directory.Delete(stage,true);}
         }
     }
 }
