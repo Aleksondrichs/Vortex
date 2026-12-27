@@ -56,6 +56,9 @@ public final class Vortex implements ClientModInitializer {
         try{p=Profiles.load(folder.resolve("profiles.json"));}
         catch(IOException e){e.printStackTrace();return;}
         ScreenEvents.AFTER_INIT.register((mc,screen,w,h)->{
+            if(screen instanceof net.minecraft.client.gui.screen.option.OptionsScreen)
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Item PNGs"),
+                    b->mc.setScreen(new ItemFolders(screen))).dimensions(4,3,74,18).build());
             if(screen instanceof TitleScreen) Screens.getButtons(screen).add(ButtonWidget.builder(
                 Text.literal("Vortex Friends"),b->mc.setScreen(new Friends(screen))).dimensions(6,6,104,20).build());
         });
@@ -81,24 +84,73 @@ public final class Vortex implements ClientModInitializer {
     public static boolean customCrosshair(){
         return p.current().reticle && MinecraftClient.getInstance().options.getPerspective().isFirstPerson();
     }
+    private static final long since=System.nanoTime();
+    static int hudHeight(Profiles.Slot s){
+        int rows=(s.fps?1:0)+(s.clicks?1:0)+(s.coords?1:0)+(s.ping?1:0)+(s.sprint?1:0)+(s.timer?1:0)+(s.keys?1:0);
+        return rows*13+(s.armor?72:0)+(s.tools?36:0)+2;
+    }
+    static int equipment(DrawContext ctx,MinecraftClient c,net.minecraft.item.ItemStack stack,int x,int y){
+        if(stack.isEmpty())return y;
+        var s=p.current();
+        ctx.fill(x,y,x+114,y+17,0xcc101927);
+        ctx.drawItem(stack,x+1,y);
+        if(!stack.isDamageable()){
+            ctx.drawTextWithShadow(c.textRenderer,"x"+stack.getCount(),x+22,y+4,0xffdddddd);
+            return y+18;
+        }
+        int max=stack.getMaxDamage(),damage=stack.getDamage(),left=Math.max(0,max-damage);
+        int pct=Wear.percent(left,max);
+        boolean low=s.alert&&pct<=s.warn;
+        int color=low?0xffff6969:pct<40?0xffffc457:0xff60efd0;
+        String label=s.percent?pct+"%":left+"/"+max;
+        ctx.drawTextWithShadow(c.textRenderer,label+(low?" !":""),x+21,y+2,color);
+        String loss="-"+damage;
+        if(damage>0 && c.textRenderer.getWidth(loss)+c.textRenderer.getWidth(label+(low?" !":""))<86)
+            ctx.drawTextWithShadow(c.textRenderer,loss,x+110-c.textRenderer.getWidth(loss),y+2,0xffd5deeb);
+        ctx.fill(x+21,y+12,x+110,y+15,0xff374759);
+        ctx.fill(x+21,y+12,x+21+89*pct/100,y+15,color);
+        return y+18;
+    }
+    private static void stroke(DrawContext ctx,int a,int b,int g,int l,int k,int r,boolean dot){
+        ctx.fill(a-g-l-r,b-r,a-g+r,b+1+r,k);ctx.fill(a+g+1-r,b-r,a+g+l+1+r,b+1+r,k);
+        ctx.fill(a-r,b-g-l-r,a+1+r,b-g+r,k);ctx.fill(a-r,b+g+1-r,a+1+r,b+g+l+1+r,k);
+        if(dot)ctx.fill(a-r,b-r,a+1+r,b+1+r,k);
+    }
     static void draw(DrawContext ctx,MinecraftClient c){
         if(c.player==null||c.options.hudHidden)return;
         var s=p.current();
-        int x=Math.clamp(s.hudX,0,Math.max(0,ctx.getScaledWindowWidth()-100));
-        int y=Math.clamp(s.hudY,0,Math.max(0,ctx.getScaledWindowHeight()-50));
+        int x=Math.clamp(s.hudX,0,Math.max(0,ctx.getScaledWindowWidth()-140));
+        int y=Math.clamp(s.hudY,0,Math.max(0,ctx.getScaledWindowHeight()-hudHeight(s)));
         if(s.fps){line(ctx,c,x,y,c.getCurrentFps()+" FPS");y+=13;}
         if(s.clicks){line(ctx,c,x,y,left.size()+" | "+right.size()+" CPS");y+=13;}
         if(s.coords){var b=c.player.getBlockPos();line(ctx,c,x,y,b.getX()+"  "+b.getY()+"  "+b.getZ());y+=13;}
-        if(s.armor)for(var slot:ARMOR){ctx.drawItem(c.player.getEquippedStack(slot),x,y);x+=18;}
+        if(s.keys){
+            var o=c.options;
+            line(ctx,c,x,y,(o.forwardKey.isPressed()?"W":"·")+" "+(o.leftKey.isPressed()?"A":"·")+" "+(o.backKey.isPressed()?"S":"·")+" "+(o.rightKey.isPressed()?"D":"·")+(o.jumpKey.isPressed()?"  JUMP":""));y+=13;
+        }
+        if(s.sprint){line(ctx,c,x,y,c.player.isSprinting()?"Sprint":c.player.isSneaking()?"Sneak":"Walk");y+=13;}
+        if(s.ping){
+            var entry=c.player.networkHandler.getPlayerListEntry(c.player.getUuid());
+            line(ctx,c,x,y,entry==null?"Ping —":entry.getLatency()+" ms");y+=13;
+        }
+        if(s.timer){
+            long sec=(System.nanoTime()-since)/1000000000L;
+            line(ctx,c,x,y,"Session "+sec/60+":"+(sec%60<10?"0":"")+sec%60);y+=13;
+        }
+        if(s.armor)for(var slot:ARMOR)y=equipment(ctx,c,c.player.getEquippedStack(slot),x,y);
+        if(s.tools){
+            y=equipment(ctx,c,c.player.getMainHandStack(),x,y);
+            equipment(ctx,c,c.player.getOffHandStack(),x,y);
+        }
         if(customCrosshair()){
             int a=ctx.getScaledWindowWidth()/2,b=ctx.getScaledWindowHeight()/2,g=s.gap,l=s.length,k=0xff000000|s.cross;
-            ctx.fill(a-g-l,b,a-g,b+1,k);ctx.fill(a+g+1,b,a+g+l+1,b+1,k);
-            ctx.fill(a,b-g-l,a+1,b-g,k);ctx.fill(a,b+g+1,a+1,b+g+l+1,k);
+            if(s.outline)stroke(ctx,a,b,g,l,0xdd000000,1,s.dot);
+            stroke(ctx,a,b,g,l,k,0,s.dot);
         }
     }
     static void line(DrawContext ctx,MinecraftClient c,int x,int y,String text){
         ctx.fill(x,y,x+c.textRenderer.getWidth(text)+10,y+12,0xbe141322);
-        ctx.fill(x,y,x+2,y+12,0xffa680ff);
+        ctx.fill(x,y,x+2,y+12,0xff42d8fa);
         ctx.drawTextWithShadow(c.textRenderer,text,x+5,y+2,0xfff6f1ff);
     }
 }

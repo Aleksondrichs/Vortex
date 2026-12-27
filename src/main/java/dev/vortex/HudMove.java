@@ -15,8 +15,8 @@ final class HudMove extends Screen {
     public boolean mouseDragged(Click c,double dx,double dy){return place(c);}
     private boolean place(Click c){
         if(c.button()!=0)return false;
-        Vortex.p.current().hudX=Math.clamp((int)c.x(),0,Math.max(0,width-100));
-        Vortex.p.current().hudY=Math.clamp((int)c.y(),0,Math.max(0,height-50));
+        Vortex.p.current().hudX=Math.clamp((int)c.x(),0,Math.max(0,width-140));
+        Vortex.p.current().hudY=Math.clamp((int)c.y(),0,Math.max(0,height-Vortex.hudHeight(Vortex.p.current())));
         return true;
     }
 }

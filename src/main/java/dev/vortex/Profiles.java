@@ -16,7 +16,9 @@ final class Profiles {
         Hand main=new Hand(), off=new Hand();
         Map<String,Hand> overrides=new TreeMap<>();
         Map<String,String> textures=new TreeMap<>();
-        boolean fps=true, coords=true, clicks=true, armor, reticle, damage, glint;
+        boolean fps=true, coords=true, clicks=true, armor=true, reticle, damage, glint;
+        boolean percent=true,tools,alert=true,keys,ping,sprint,timer,dot,outline;
+        int warn=15;
         int hudX=8,hudY=8, tint=0xff4242, opacity=30, shine=0xac70ff, strength=70;
         int cross=0x9cffef, gap=3, length=5;
         Hand hand(boolean left,String id) {

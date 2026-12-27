@@ -13,12 +13,11 @@ import java.util.concurrent.*;
 import java.io.*;
 
 final class Dashboard extends Screen {
-    private static final String[] TABS={"Slots","Hands","Colors","HUD","Textures"};
+    private static final String[] TABS={"Slots","Hands","Colors","HUD","PvP"};
     private int tab,x,y;
-    private boolean off,importing;
-    private String status="",item;
+    private boolean off;
+    private String status="";
     private Profiles.Slot s;
-    private TextFieldWidget itemField;
     private long due;
     Dashboard(){super(Text.literal("Vortex"));}
     private void save(){
@@ -45,7 +44,7 @@ final class Dashboard extends Screen {
         btn(a,b,144,label+(state?"   ON":"   OFF"),()->{action.run();changed();clearAndInit();});
     }
     private void number(int row,String name,float value,float step,float min,float max,Consumer<Float> set){
-        int top=48+row*19;
+        int top=tab==3 ? 89+(row-3)*20 : 48+row*19;
         btn(0,top,148,name+"   "+String.format(Locale.ROOT,"%.2f",value),()->{set.accept(Math.clamp(0f,min,max));changed();clearAndInit();});
         btn(150,top,22,"-",()->{set.accept(Math.max(min,value-step));changed();clearAndInit();});
         btn(174,top,22,"+",()->{set.accept(Math.min(max,value+step));changed();clearAndInit();});
@@ -70,7 +69,7 @@ final class Dashboard extends Screen {
             case 1 -> hands();
             case 2 -> colors();
             case 3 -> hud();
-            case 4 -> texturePanel();
+            case 4 -> pvp();
         }
         if(tab==0&&client.getServer()!=null&&!client.getServer().isRemote())btn(0,191,113,"Host LAN world",()->client.setScreen(new net.minecraft.client.gui.screen.OpenToLanScreen(this)));
         btn(215,191,75,"Done",this::close);
@@ -80,7 +79,7 @@ final class Dashboard extends Screen {
             int n=i,b=49+i*26;
             var slot=Vortex.p.slots[i];
             btn(0,b,60,(s==slot?"◆ ":"")+ (i+1),()->{
-                if(Textures.busy||importing){status="Wait for texture processing";return;}
+                if(Textures.busy){status="Wait for texture processing";return;}
                 Vortex.p.active=n;apply();clearAndInit();
             });
             field(66,b,222,slot.name,v->{if(!v.isBlank()){slot.name=v.strip();changed();}}).setMaxLength(26);
@@ -124,47 +123,29 @@ final class Dashboard extends Screen {
         number(3,"HUD X",s.hudX,4,0,width,v->s.hudX=v.intValue());
         number(4,"HUD Y",s.hudY,4,0,height,v->s.hudY=v.intValue());
         number(5,"Reticle gap",s.gap,1,0,20,v->s.gap=v.intValue());
-        btn(0,169,290,"Drag HUD into position",()->client.setScreen(new HudMove(this)));
+        btn(0,169,290,"Move HUD   /   click or drag",()->client.setScreen(new HudMove(this)));
         number(6,"Line size",s.length,1,1,35,v->s.length=v.intValue());
     }
-    private void texturePanel(){
-        if(item==null)item=held().replace("minecraft:","");
-        if(item.equals("air"))item="diamond_sword";
-        itemField=field(0,72,290,item,v->item=v);
-        btn(0,99,144,"Main hand",()->itemField.setText(held().replace("minecraft:","")));
-        btn(146,99,144,"Reset item",()->{s.textures.remove(item);apply();});
-        btn(0,152,290,"Apply saved mappings",this::apply);
-    }
-    public void onFilesDropped(List<Path> files){
-        if(tab!=4||files.size()!=1||Textures.busy||importing)return;
-        String id=item;
-        if(!id.matches("[a-z0-9_]+")||id.equals("air")||!Registries.ITEM.containsId(net.minecraft.util.Identifier.ofVanilla(id))){
-            status="Enter a vanilla item ID";return;
-        }
-        importing=true;status="Reading PNG...";
-        var slot=s;
-        var mc=client;
-        CompletableFuture.supplyAsync(()->{
-            try{return Textures.importPng(files.getFirst(),Vortex.images);}
-            catch(IOException e){throw new UncheckedIOException(e);}
-        }).whenCompleteAsync((name,error)->{
-            importing=false;
-            if(error!=null){status="Check PNG size and format";return;}
-            slot.textures.put(id,name);save();
-            if(slot==Vortex.p.current())Textures.apply(mc,msg->status=msg);
-        },mc);
+    private void pvp(){
+        toggle(0,46,"Armor HUD",s.armor,()->s.armor=!s.armor);
+        toggle(146,46,"Percent",s.percent,()->s.percent=!s.percent);
+        toggle(0,68,"Held tools",s.tools,()->s.tools=!s.tools);
+        toggle(146,68,"Wear alert",s.alert,()->s.alert=!s.alert);
+        toggle(0,90,"Keystrokes",s.keys,()->s.keys=!s.keys);
+        toggle(146,90,"Ping",s.ping,()->s.ping=!s.ping);
+        toggle(0,112,"Sprint state",s.sprint,()->s.sprint=!s.sprint);
+        toggle(146,112,"Session",s.timer,()->s.timer=!s.timer);
+        toggle(0,134,"Center dot",s.dot,()->s.dot=!s.dot);
+        toggle(146,134,"Outline",s.outline,()->s.outline=!s.outline);
+        number(6,"Warn below %",s.warn,5,5,50,v->s.warn=v.intValue());
     }
     public void render(DrawContext ctx,int mx,int my,float delta){
-        ctx.fill(x-8,y-5,x+298,y+215,0xee12101f);
-        ctx.fill(x-8,y-5,x+298,y-3,0xffac84ff);
-        ctx.drawTextWithShadow(textRenderer,"VORTEX   /   "+textRenderer.trimToWidth(s.name,174),x,y+5,0xffc7acff);
-        if(tab==4){
-            label(ctx,51,"Vanilla item texture ID, e.g. diamond_sword");
-            label(ctx,124,"Drop one square PNG here. 16–1024 pixels.");
-            label(ctx,137,"Saved overrides: "+s.textures.size());
-        }
+        ctx.fill(x-8,y-5,x+298,y+215,0xf0111926);
+        ctx.fill(x-8,y-5,x+298,y-3,0xff42d8fa);
+        ctx.drawTextWithShadow(textRenderer,"VORTEX   /   "+textRenderer.trimToWidth(s.name,174),x,y+5,0xff85e5ff);
+        if(tab==4)label(ctx,181,"Dot and outline use the Colors tab reticle.");
         if(tab!=0||client.getServer()==null||client.getServer().isRemote())label(ctx,196,textRenderer.trimToWidth(Textures.busy?"Reloading resources...":status,208));
         super.render(ctx,mx,my,delta);
     }
-    private void label(DrawContext c,int b,String text){c.drawTextWithShadow(textRenderer,text,x,y+b,0xffded8ed);}
+    private void label(DrawContext c,int b,String text){c.drawTextWithShadow(textRenderer,text,x,y+b,0xffd9e8f7);}
 }
