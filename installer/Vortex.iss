@@ -1,7 +1,7 @@
 [Setup]
 AppId=VortexStandalone12111
 AppName=Vortex Client
-AppVersion=0.3.0
+AppVersion=0.3.1
 DefaultDirName={localappdata}\VortexClient
 DisableDirPage=yes
 DisableProgramGroupPage=yes

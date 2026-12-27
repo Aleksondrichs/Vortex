@@ -39,9 +39,8 @@ namespace Vortex {
             try {
                 string zip = Path.Combine(temp, "prism.zip");
                 string stage = Path.Combine(temp, "unpack");
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                 using (var web = new WebClient()) {
-                    web.Headers[HttpRequestHeader.UserAgent] = "VortexClient/0.3";
+                    web.Headers[HttpRequestHeader.UserAgent] = "VortexClient/0.3.1";
                     web.DownloadProgressChanged += (sender,e) => progress(e.ProgressPercentage);
                     await web.DownloadFileTaskAsync(new Uri(Download), zip);
                 }
@@ -65,6 +64,9 @@ namespace Vortex {
             } finally { if(File.Exists(temp)) File.Delete(temp); }
         }
         public static void Init() {
+            // The installed engine fast path also needs modern OS TLS defaults.
+            ServicePointManager.SecurityProtocol=(SecurityProtocolType)0;
+            ServicePointManager.DefaultConnectionLimit=6;
             Directory.CreateDirectory(Path.Combine(Game,"mods"));
             var clean=Path.Combine(Data,@"instances\Vanilla12111");
             Directory.CreateDirectory(Path.Combine(clean,"minecraft"));
@@ -84,8 +86,10 @@ namespace Vortex {
         public static void Save(int gib,string name) {
             string cfg=File.ReadAllText(Settings);
             var pattern=new Regex(@"(?m)^MaxMemAlloc=[^\r\n]*");
-            if(!pattern.IsMatch(cfg)) throw new InvalidDataException("Set memory in the instance settings.");
-            if(gib!=Memory()) AtomicWrite(Settings,pattern.Replace(cfg,"MaxMemAlloc="+(gib*1024)));
+            if(gib!=Memory()){
+                if(pattern.IsMatch(cfg)) AtomicWrite(Settings,pattern.Replace(cfg,"MaxMemAlloc="+(gib*1024)));
+                else if(cfg.Contains("[General]")) AtomicWrite(Settings,cfg.Replace("[General]","[General]\r\nOverrideMemory=true\r\nMaxMemAlloc="+(gib*1024)));
+            }
             AtomicWrite(LastName,name);
         }
         public static string Arguments(string mode,string name,bool vanilla=false) {
@@ -93,9 +97,9 @@ namespace Vortex {
             if(mode=="settings") return args;
             args+=vanilla?" --launch Vanilla12111":" --launch Vortex";
             if(mode=="offline") {
-                if(!Regex.IsMatch(name,@"\A[A-Za-z0-9_]{1,16}\z"))
+                if(name.Length>0&&!Regex.IsMatch(name,@"\A[A-Za-z0-9_]{1,16}\z"))
                     throw new ArgumentException("Enter your Minecraft name for offline play (1–16 characters).");
-                args+=" --offline "+name;
+                args+=name.Length==0?" --offline=\"\"":" --offline "+name;
             }
             return args;
         }
@@ -104,6 +108,21 @@ namespace Vortex {
             start.WorkingDirectory=Engine;
             start.UseShellExecute=false;
             Process.Start(start);
+        }
+        public static async Task<string> Start(string mode,string player,bool vanilla,int preset,
+            Action<string> note,Action<string,string,bool> open,Func<string[],Task> download=null,int waitMs=4500){
+            Arguments(mode,player,vanilla);
+            bool offline=mode=="offline";
+            if(offline && (!File.Exists(Exe)||!Directory.Exists(Path.Combine(Data,"libraries"))))
+                throw new InvalidOperationException("Run Play online once to install Minecraft and verify your account.");
+            if(!offline)await Prepare(n=>note(n<0?"Verifying and unpacking Prism...":"Downloading Prism   "+n+"%"));
+            string result="Sent to Prism.";
+            if(mode!="settings"&&!vanilla){
+                int actual=await Packs.Apply(preset,offline,note,download,waitMs);
+                result=actual==Packs.Count(preset)?"Launching Vortex.":"Launching with "+actual+" of "+Packs.Count(preset)+" extras. Missing mods retry on the next online launch.";
+            }
+            open(mode,player,vanilla);
+            return result;
         }
         [STAThread] public static int Main(string[] args) {
             bool first;
@@ -116,7 +135,9 @@ namespace Vortex {
                         return File.Exists(Exe)?0:1;
                     }
                     if(args.Length==1 && args[0]=="--check-performance"){
-                        foreach(var preset in new int[]{2,0,1,2}) Packs.Apply(preset,preset!=2,Console.WriteLine).GetAwaiter().GetResult();
+                        foreach(var preset in new int[]{2,0,1,2})
+                            if(Packs.Apply(preset,preset!=2,Console.WriteLine,null,90000).GetAwaiter().GetResult()!=Packs.Count(preset))
+                                throw new IOException("Incomplete performance test download");
                         return 0;
                     }
                     Application.EnableVisualStyles();
@@ -138,57 +159,105 @@ namespace Vortex {
         static readonly string Mods=Path.Combine(Runtime.Game,"mods");
         public static readonly string[][] List=File.ReadAllLines(Path.Combine(Runtime.Root,"performance.lock"))
             .Where(s=>s.Length>0).Select(s=>s.Split('|')).ToArray();
-        static string Hash(string path){
-            using(var h=SHA512.Create())
-            using(var file=File.OpenRead(path))return BitConverter.ToString(h.ComputeHash(file)).Replace("-","").ToLowerInvariant();
-        }
         public static int Count(int preset){return preset==0?0:preset==1?Math.Min(6,List.Length):List.Length;}
-        public static async Task Apply(int preset,bool offline,Action<string> progress){
-            Directory.CreateDirectory(Cache);
-            var active=new HashSet<string>();
-            int i=0;
-            foreach(var mod in List.Take(Count(preset))){
-                string name=mod[0],url=mod[1],digest=mod[2];
-                if(!Regex.IsMatch(name,"^[a-z0-9-]+$")||!url.StartsWith("https://cdn.modrinth.com/data/")||
-                   !Regex.IsMatch(digest,"^[0-9a-f]{128}$"))throw new InvalidDataException("Invalid package manifest");
-                string cache=Path.Combine(Cache,digest+".jar");
-                progress("Checking "+(++i)+" / "+Count(preset)+"    "+name);
-                if(!File.Exists(cache)||Hash(cache)!=digest){
-                    if(offline)throw new IOException("Missing "+name+". Select Base or download this preset online first.");
-                    string tmp=cache+"."+Guid.NewGuid().ToString("N")+".tmp";
-                    try{
-                        using(var web=new WebClient()){
-                            web.Headers[HttpRequestHeader.UserAgent]="Aleksondrichs/Vortex-Launcher/0.3";
-                            await web.DownloadFileTaskAsync(new Uri(url),tmp);
-                        }
-                        if(Hash(tmp)!=digest)throw new IOException("Verification failed: "+name);
-                        if(File.Exists(cache))File.Replace(tmp,cache,null);else File.Move(tmp,cache);
-                    }finally{if(File.Exists(tmp))File.Delete(tmp);}
+        static string Cached(string[] mod){return Path.Combine(Cache,mod[2]+".jar");}
+        static string Installed(string[] mod){return Path.Combine(Mods,"vortex-managed-"+mod[0]+".jar");}
+        static bool Valid(string path,string digest){
+            if(!File.Exists(path))return false;
+            using(var h=SHA512.Create())
+            using(var file=File.OpenRead(path))
+                return BitConverter.ToString(h.ComputeHash(file)).Replace("-","").ToLowerInvariant()==digest;
+        }
+        static readonly SemaphoreSlim slots=new SemaphoreSlim(4);
+        static readonly Dictionary<string,Task> pending=new Dictionary<string,Task>();
+        static async Task Fetch(string[] mod){
+            await slots.WaitAsync().ConfigureAwait(false);
+            string dest=Cached(mod);
+            string tmp=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try {
+                using(var web=new WebClient())
+                using(var deadline=new CancellationTokenSource(20000))
+                using(deadline.Token.Register(web.CancelAsync)){
+                    web.Headers[HttpRequestHeader.UserAgent]="Aleksondrichs/Vortex-Launcher/0.3.1";
+                    await web.DownloadFileTaskAsync(new Uri(mod[1]),tmp).ConfigureAwait(false);
                 }
-                active.Add(name);
+                if(!Valid(tmp,mod[2]))throw new InvalidDataException("Invalid package");
+                if(File.Exists(dest))File.Replace(tmp,dest,null);else File.Move(tmp,dest);
+            } catch(Exception e) {
+                Debug.WriteLine(mod[0]+": "+e.GetType().Name);
+            } finally {
+                slots.Release();
+                try{File.Delete(tmp);}catch(IOException){}
             }
-            // Only our own named, hash-matching JARs may be changed.
-            var changed=new List<Action>();
+        }
+        static Task Download(string[] mod){
+            lock(pending){
+                Task t;
+                if(!pending.TryGetValue(mod[2],out t)||t.IsCompleted)
+                    pending[mod[2]]=t=Task.Run(()=>Fetch(mod));
+                return t;
+            }
+        }
+        // Only the foreground transaction touches the game folder. Late downloads
+        // finish into the cache and are picked up on the next launch.
+        public static async Task<int> Apply(int preset,bool offline,Action<string> progress,
+            Func<string[],Task> download=null,int waitMs=4500){
+            Directory.CreateDirectory(Cache);
+            var requested=List.Take(Count(preset)).ToArray();
+            var installed=new HashSet<string>();
+            foreach(var mod in List){
+                if(mod.Length!=3||!Regex.IsMatch(mod[0],"^[a-z0-9-]+$")||
+                    !mod[1].StartsWith("https://cdn.modrinth.com/data/",StringComparison.Ordinal)||
+                    !Regex.IsMatch(mod[2],"^[0-9a-f]{128}$"))throw new InvalidDataException("Invalid package manifest");
+                if(Valid(Installed(mod),mod[2]))installed.Add(mod[0]);
+            }
+            if(!offline){
+                var missing=requested.Where(m=>!installed.Contains(m[0])&&!Valid(Cached(m),m[2])).ToArray();
+                if(missing.Length>0){
+                    progress("Preparing optional mods…");
+                    var fetch=download??Download;
+                    var batch=Task.WhenAll(missing.Select(async m=>{
+                        try{await fetch(m).ConfigureAwait(false);}
+                        catch(Exception e){Debug.WriteLine(e.GetType().Name);}
+                    }));
+                    await Task.WhenAny(batch,Task.Delay(waitMs));
+                }
+            }
+            var active=new HashSet<string>(requested.Where(m=>installed.Contains(m[0])||Valid(Cached(m),m[2])).Select(m=>m[0]));
+            if(!active.Contains("cloth-config")){
+                active.Remove("moreculling");
+                active.Remove("fastquit");
+            }
+            var changed=new Stack<Action>();
             try{
                 foreach(var mod in List){
-                    string target=Path.Combine(Mods,"vortex-managed-"+mod[0]+".jar");
-                    string source=Path.Combine(Cache,mod[2]+".jar");
-                    if(File.Exists(target)){
-                        if(Hash(target)!=mod[2])throw new IOException("Resolve modified file: "+Path.GetFileName(target));
-                        if(!active.Contains(mod[0])){
-                            if(!File.Exists(source))File.Copy(target,source);
-                            if(Hash(source)!=mod[2])throw new IOException("Invalid cache for "+mod[0]);
-                            File.Delete(target);changed.Add(()=>File.Copy(source,target));
+                    string target=Installed(mod),source=Cached(mod);
+                    if(File.Exists(target)&&!installed.Contains(mod[0])){
+                        // Preserve damaged managed jars outside the load path.
+                        string saved=target+"."+Guid.NewGuid().ToString("N")+".disabled";
+                        File.Move(target,saved);changed.Push(()=>File.Move(saved,target));
+                    }
+                    if(installed.Contains(mod[0])&&!active.Contains(mod[0])){
+                        if(!Valid(source,mod[2])){
+                            string tmp=source+"."+Guid.NewGuid().ToString("N")+".tmp";
+                            File.Copy(target,tmp);
+                            if(File.Exists(source))File.Replace(tmp,source,null);else File.Move(tmp,source);
                         }
-                    }else if(active.Contains(mod[0])){
-                        File.Copy(source,target);changed.Add(()=>File.Delete(target));
+                        File.Delete(target);changed.Push(()=>File.Copy(source,target));
+                    }else if(active.Contains(mod[0])&&!installed.Contains(mod[0])){
+                        string stage=target+"."+Guid.NewGuid().ToString("N")+".tmp";
+                        try {
+                            File.Copy(source,stage);
+                            if(!Valid(stage,mod[2]))throw new IOException("Package changed");
+                            File.Move(stage,target);changed.Push(()=>File.Delete(target));
+                        } finally {if(File.Exists(stage))File.Delete(stage);}
                     }
                 }
             }catch{
-                changed.Reverse();
-                foreach(var revert in changed)revert();
+                while(changed.Count>0)changed.Pop()();
                 throw;
             }
+            return active.Count;
         }
     }
 
@@ -340,7 +409,7 @@ namespace Vortex {
             }
             ButtonAt("Accounts  ↗",807,14,143,37,muted,()=>Launch("settings"));
             status=Caption(message,28,596,790,42,10,hint);
-            Caption("VORTEX   0.3",838,596,121,26,10,accent,true);
+            Caption("VORTEX   0.3.1",838,596,121,26,10,accent,true);
             if(page==0)PlayPage();else if(page==1)Options();else Performance();
             ResumeLayout();Invalidate(true);
         }
@@ -372,7 +441,7 @@ namespace Vortex {
             Caption("OFFLINE PLAYER NAME",55,189,382,24,10,accent,true);
             name=new TextBox{MaxLength=16,Location=new Point(58,221),Width=386,BackColor=muted,ForeColor=white,Font=new Font("Segoe UI",14),BorderStyle=BorderStyle.FixedSingle,Text=player};
             Controls.Add(name);
-            Caption("Enter your Minecraft name after your first online launch.",55,262,407,48,10,hint);
+            Caption("Optional. Leave blank to use Prism’s offline name prompt.",55,262,407,48,10,hint);
             Caption("VORTEX MEMORY   /   GB",55,329,386,24,10,accent,true);
             memory=new NumericUpDown{Minimum=2,Maximum=16,Value=ram,Location=new Point(58,362),Width=130,BackColor=muted,ForeColor=white,Font=new Font("Segoe UI",14)};
             Controls.Add(memory);
@@ -391,7 +460,7 @@ namespace Vortex {
                 int p=i;
                 ButtonAt(presets[i]+"    /    "+Packs.Count(i)+" extra packages",56,189+i*68,397,48,i==preset?accent:muted,()=>{profile=0;preset=p;Save();Render(2);});
             }
-            Caption("Play online installs the selected preset from Modrinth. Offline play uses only cached files. Base removes Vortex-managed extras on launch. Restart the game to change presets.",55,401,395,102,10,hint);
+            Caption("Online play automatically retries missing extras. Offline play uses installed and cached mods. Missing downloads never require you to switch presets.",55,401,395,102,10,hint);
             ButtonAt("Back to Play",56,505,397,36,muted,()=>Render(0));
             Caption("INCLUDED WITH "+presets[preset].ToUpperInvariant(),516,182,397,26,10,accent,true);
             string[] details={"Sodium   /   terrain renderer","Lithium   /   game logic","FerriteCore   /   memory","ImmediatelyFast   /   UI and rendering","EntityCulling   /   hidden geometry","Dynamic FPS   /   background load","Cloth Config   /   settings library","More Culling   /   block faces","FastQuit   /   world saving","ThreadTweak   /   worker scheduling"};
@@ -424,15 +493,8 @@ namespace Vortex {
             busy=true;
             try {
                 Save();
-                if(mode=="offline" && String.IsNullOrEmpty(player)){message="Enter your offline name, save, then select Play offline.";Render(1);return;}
-                Runtime.Arguments(mode,player,profile==1);
-                if(mode=="offline" && (!File.Exists(Runtime.Exe)||!Directory.Exists(Path.Combine(Runtime.Data,"libraries"))))
-                    throw new InvalidOperationException("Run Play online once to install the game and verify your account.");
                 Note("Preparing your launcher...");
-                await Runtime.Prepare(n=>Note(n<0?"Verifying and unpacking Prism...":"Downloading Prism   "+n+"%"));
-                if(mode!="settings" && profile==0)await Packs.Apply(preset,mode=="offline",Note);
-                Runtime.Open(mode,player,profile==1);
-                Note("Launch requested. Complete any sign-in or download prompts in Prism.");
+                Note(await Runtime.Start(mode,player,profile==1,preset,Note,Runtime.Open));
                 if(minimize && mode!="settings")WindowState=FormWindowState.Minimized;
             } catch(Exception ex){Note(ex.Message);}
             finally {busy=false;}
