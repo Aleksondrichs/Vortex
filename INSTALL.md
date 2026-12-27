@@ -17,6 +17,12 @@ Close Minecraft, Prism and Vortex. Run the new setup over the existing installat
 
 The separate **Vanilla** instance launches Minecraft 1.21.11 without Fabric, Vortex or the optional mods. Select it with the Instance button on Play. It keeps its worlds, settings and server list separate. Use it when the server does not allow mods. Always follow server requirements, including any required client.
 
+## Mods and style
+
+Open Mods in the launcher with Minecraft closed. Search Modrinth or select Mod Menu, review the dependency list and confirm the install. Restart Minecraft. Under Mods → Last runtime, check the date and IDs. Installed shows files on disk. Use the Performance page for managed extras. For CurseForge, enter your own authorized API key in the masked field in the Mods window. It stays in memory during the session. Do not put keys in chat, files or Git.
+
+Right Shift → Style changes colors and opacity for the active profile. Right Shift → PvP cycles the durability display. See KNOWN_ISSUES.md before using this preview.
+
 ## Storage
 
 The launcher lives under `%LOCALAPPDATA%\VortexClient`. Its dedicated Prism root is `data`. Game files are in `data\instances\Vortex\minecraft`. Open **Open game folder** for direct access. This launcher ignores official launcher profiles. If moving from the old mod-only build, close Minecraft and copy your own saves and config/vortex into this new instance. Do not copy old launcher credentials or duplicate mods.
@@ -31,7 +37,7 @@ The launcher lives under `%LOCALAPPDATA%\VortexClient`. Its dedicated Prism root
 
 ## Custom textures
 
-Open Minecraft **Options → Item PNGs**. Choose Held item or enter a vanilla ID such as diamond_sword. Click Open this item's PNG folder and drag in one square PNG with any name (16–1024 pixels, power of two, up to 8 MiB). Click Apply PNG to copy it into the active profile and reload. Restore default leaves your original file untouched. Replace the file and apply again to update. Folder paths are config/vortex/items/slot-1/diamond_sword and so on. Flat sprites work best. Multilayer items, shields, blocks and special models may use different texture paths.
+Open **Options → Item PNGs → Browse items**. Choose an item. Open its folder and drop in square PNGs with distinct filenames, 16–1024 pixels in powers of two, up to 8 MiB each. Select **Browse PNGs** and click a filename next to its thumbnail. Use Restore default to remove the override. Standard flat textures work best.
 - **Vortex Friends** on the title screen stores names and addresses locally. Use host:port. Click an entry to edit, Save to store, Join to connect. A changed nickname creates another entry. In singleplayer use Slots → Host LAN world to open Minecraft's LAN dialog. Anyone with network access may join a vanilla LAN game. Use a trusted network. No automatic port forwarding or relay.
 
 ## Data and removal

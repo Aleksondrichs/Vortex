@@ -36,3 +36,7 @@ Next, measure FPS and frame time on the same world with each preset, test item r
 ## 0.3.1 · Launcher reliability
 
 Configure Windows TLS defaults before the engine fast path. Do not fetch optional extras offline. Use the existing verified JAR or cached copy, skip unavailable dependencies and retry on future online starts. The launch regression harness substitutes a process handoff callback and simulates missing Sodium, a secure-channel failure, a slow CDN and a damaged managed JAR. The separate Windows installer test runs the actual downloader in a second process after Prism is installed. A live signed-in world launch remains a user-device test.
+
+## 0.4 development branch
+
+See CHANGELOG.md for delivered changes and KNOWN_ISSUES.md for remaining work. Prioritize live mod installation tests, dependency conflict checks and a world-based armor test before broadening the UI.

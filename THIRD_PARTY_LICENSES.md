@@ -23,3 +23,7 @@ Vortex fetches these releases directly from Modrinth on the user’s PC. The ver
 - [moreculling 1.6.2](https://modrinth.com/mod/moreculling/version/wOzykoLV)
 - [fastquit 3.1.3+mc1.21.11](https://modrinth.com/mod/fastquit/version/ip2tVKLp)
 - [threadtweak 0.1.8](https://modrinth.com/mod/threadtweak/version/9t60vZ1h)
+
+## 0.4 browser
+
+The browser requests third-party releases directly from Modrinth or CurseForge. Individual projects retain their own licenses. [Mod Menu](https://modrinth.com/mod/modmenu) is optional and is not included in the installer.

@@ -1528,3 +1528,1088 @@ MILESTONE 9
 - [ ] Documentation
 - [ ] Final quality assurance
 
+
+## 0.4 development brief
+
+Develop Vortex Client 0.4 — The Overhaul Update.
+
+Repository: Aleksondrichs/Vortex
+Target Minecraft version: 1.21.11
+Mod loader: Fabric
+Current version: 0.3.1
+
+Continue developing the existing project. Inspect the repository, existing architecture, previous updates, and bug fixes before making changes.
+
+Preserve existing functionality, user configurations, authentication, installed worlds, and the previous SSL/TLS fixes.
+
+This update must prioritize functionality, accuracy, customization, performance and a genuinely polished user experience.
+
+Do not create another proof of concept. Implement working features and produce an updated Windows installer.
+
+==================================================
+1. FIX ARMOR DURABILITY — CRITICAL
+==================================================
+
+The current armor durability display is inaccurate and sometimes displays misleading information.
+
+Investigate the actual cause instead of making superficial changes.
+
+Read durability directly from the equipped Minecraft ItemStack.
+
+Use the equivalent of:
+
+- [ ] ItemStack.getMaxDamage()
+- [ ] ItemStack.getDamage()
+- [ ] ItemStack.isDamageable()
+
+Calculate:
+
+Remaining durability = Maximum durability - Current damage
+
+Percentage = Remaining durability / Maximum durability * 100
+
+Use floating-point calculations.
+
+Do not artificially round percentages down.
+Do not artificially force durability to 1% or 99%.
+Do not estimate durability from armor protection values.
+Do not calculate durability based on received damage.
+Do not simulate durability loss.
+
+The display must reflect actual synchronized item durability.
+
+Implement display modes:
+
+- [ ] Exact remaining durability (1523/1561)
+- [ ] Percentage (97.57%)
+- [ ] Remaining durability only
+- [ ] Damage taken
+- [ ] Percentage and remaining durability
+- [ ] Durability bar only
+- [ ] Icon only
+- [ ] Fully customizable display
+
+Allow decimal precision:
+
+- [ ] 0 decimal places
+- [ ] 1 decimal place
+- [ ] 2 decimal places
+- [ ] 3 decimal places
+
+Default to two decimal places.
+
+Handle correctly:
+
+- [ ] Unbreaking enchantment
+- [ ] Mending
+- [ ] Unbreakable items
+- [ ] Creative mode
+- [ ] Custom maximum durability
+- [ ] Armor swapping
+- [ ] Armor breaking
+- [ ] Elytra
+- [ ] Damaged tools
+- [ ] Offhand items
+- [ ] Server synchronization
+- [ ] Items without durability
+- [ ] Custom server items
+
+Never display fake information when durability is unavailable.
+
+Additional settings:
+
+- [ ] Individual armor piece positioning
+- [ ] Horizontal and vertical layouts
+- [ ] Armor icon size
+- [ ] Text position
+- [ ] Durability bar thickness
+- [ ] Durability bar colors
+- [ ] Warning thresholds
+- [ ] Critical durability warnings
+- [ ] Optional warning sounds
+- [ ] Hide empty armor slots
+- [ ] Hide undamaged items
+- [ ] Display enchantments
+- [ ] Display item names
+
+Test boundary cases, including full durability, one damage point, one remaining durability point, and zero durability.
+
+Compare the displayed values against Minecraft's advanced tooltips.
+
+==================================================
+2. COMPLETE TEXTURE STUDIO REDESIGN
+==================================================
+
+The current texture replacement system is too difficult to use.
+
+Replace it with a proper graphical texture management system accessible from Minecraft Options.
+
+Menu location:
+
+Options → Vortex Settings → Texture Studio
+
+Also provide a dedicated Texture Studio button directly on the Minecraft Options screen where space permits.
+
+Do not require the user to type Minecraft item IDs manually.
+
+Create a searchable visual inventory containing every registered Minecraft item.
+
+Categories:
+
+- [ ] All items
+- [ ] Favorites
+- [ ] Recently edited
+- [ ] Custom textures
+- [ ] Swords
+- [ ] Axes
+- [ ] Maces
+- [ ] Spears
+- [ ] Tools
+- [ ] Armor
+- [ ] Shields
+- [ ] Totems
+- [ ] End crystals
+- [ ] Potions
+- [ ] Food
+- [ ] Blocks
+- [ ] Projectiles
+- [ ] Miscellaneous
+
+Every item should have its actual Minecraft icon and name displayed.
+
+When selecting an item, display:
+
+- [ ] Original texture
+- [ ] Currently applied texture
+- [ ] All available custom textures
+- [ ] Live item preview
+- [ ] Texture resolution
+- [ ] File name
+- [ ] File size
+- [ ] Selected texture indicator
+- [ ] Reset to vanilla button
+- [ ] Open corresponding folder button
+- [ ] Import texture button
+- [ ] Refresh button
+
+IMPORTANT:
+
+Every item must support multiple PNG files inside its corresponding folder.
+
+Example:
+
+config/vortex/items/slot-1/diamond_sword/
+
+    default.png
+    purple.png
+    short-sword.png
+    long-sword.png
+    blue-sword.png
+    custom-1.png
+
+All six PNGs must appear inside the game's Texture Studio as selectable thumbnails.
+
+Remove the existing restriction requiring exactly one PNG per folder.
+
+The user must be able to:
+
+1. Select Diamond Sword from a visual item list.
+2. Open its corresponding folder.
+3. Drag as many PNG files as desired into it.
+4. Return to Minecraft.
+5. Immediately see all imported textures.
+6. Click any texture to preview it.
+7. Click Apply.
+8. Instantly use the selected texture.
+
+There should be no requirement to restart Minecraft.
+
+Implement:
+
+- [ ] Automatic folder monitoring using WatchService or equivalent
+- [ ] Automatic texture refresh
+- [ ] Debounced file change detection
+- [ ] Direct drag-and-drop onto the Texture Studio
+- [ ] Multiple simultaneous PNG imports
+- [ ] Native file picker
+- [ ] Filename search
+- [ ] Texture favorites
+- [ ] Texture renaming
+- [ ] Texture duplication
+- [ ] Delete with confirmation
+- [ ] Undo last selection
+- [ ] Before/after comparison
+- [ ] Zoomable texture previews
+- [ ] First-person preview
+- [ ] Inventory preview
+- [ ] Third-person preview where supported
+
+Support:
+
+- [ ] 16x16
+- [ ] 32x32
+- [ ] 64x64
+- [ ] 128x128
+- [ ] 256x256
+- [ ] 512x512
+- [ ] 1024x1024
+- [ ] Animated textures with valid metadata
+
+Allow additional rendering options:
+
+- [ ] Apply in first person only
+- [ ] Apply in third person only
+- [ ] Apply in inventory only
+- [ ] Apply everywhere
+- [ ] Apply to main hand
+- [ ] Apply to offhand
+- [ ] Custom texture tint
+- [ ] Custom glint texture
+- [ ] Custom glint color
+
+Ensure texture selections are independent across all five configuration profiles.
+
+Preserve previously imported user textures.
+
+Implement efficient texture caching and release unused GPU resources.
+
+Never repeatedly reload the entire resource pack system every frame.
+
+==================================================
+3. COMPLETE IN-GAME UI REDESIGN
+==================================================
+
+The current Minecraft interface is too basic and ugly.
+
+Replace the existing collection of standard Minecraft buttons with an original, polished, modern client interface.
+
+Take inspiration from the usability and quality of premium Minecraft PvP clients.
+
+Use original graphics, icons and layouts.
+
+Visual direction:
+
+- [ ] Clean dark interface
+- [ ] Rounded corners
+- [ ] Subtle shadows
+- [ ] Smooth transitions
+- [ ] High-quality typography
+- [ ] Modern icons
+- [ ] Consistent spacing
+- [ ] Proper visual hierarchy
+- [ ] Custom switches
+- [ ] Custom sliders
+- [ ] Custom dropdown menus
+- [ ] Color pickers
+- [ ] Interactive previews
+- [ ] Responsive layouts
+- [ ] Optional background blur
+- [ ] Optional glass-like appearance
+
+Avoid unnecessary neon effects, excessive gradients and oversized buttons.
+
+Default keybind: Right Shift
+
+Create a proper sidebar with:
+
+- [ ] Home
+- [ ] All Mods
+- [ ] Favorites
+- [ ] PvP
+- [ ] HUD
+- [ ] Visuals
+- [ ] Items
+- [ ] Animations
+- [ ] Performance
+- [ ] Inventory
+- [ ] Multiplayer
+- [ ] Audio
+- [ ] Profiles
+- [ ] Appearance
+- [ ] Settings
+
+The main area should display a searchable grid of mod cards.
+
+Each card includes:
+
+- [ ] Original mod icon
+- [ ] Mod name
+- [ ] Short description
+- [ ] Enable/disable switch
+- [ ] Settings button
+- [ ] Favorite button
+- [ ] Keybind indicator
+
+Clicking a mod should open its detailed settings panel.
+
+Include:
+
+- [ ] Instant search
+- [ ] Recently used mods
+- [ ] Recently changed settings
+- [ ] Sort alphabetically
+- [ ] Sort enabled first
+- [ ] Grid layout
+- [ ] List layout
+- [ ] Compact layout
+- [ ] Smooth scrolling
+- [ ] Keyboard navigation
+- [ ] Tooltips
+- [ ] Breadcrumb navigation
+- [ ] Reset individual settings
+- [ ] Reset entire mod
+- [ ] Undo and redo
+
+==================================================
+4. FULL UI CUSTOMIZATION
+==================================================
+
+Create an Appearance section where users can customize practically every visual element of the client.
+
+GLOBAL APPEARANCE
+
+- [ ] Primary color
+- [ ] Secondary color
+- [ ] Accent color
+- [ ] Background color
+- [ ] Panel color
+- [ ] Sidebar color
+- [ ] Button color
+- [ ] Enabled switch color
+- [ ] Disabled switch color
+- [ ] Text color
+- [ ] Secondary text color
+- [ ] Border color
+- [ ] Hover color
+- [ ] Selected element color
+- [ ] Warning color
+- [ ] Error color
+- [ ] Shadow color
+
+TRANSPARENCY
+
+- [ ] Overall UI opacity
+- [ ] Background opacity
+- [ ] Mod menu opacity
+- [ ] Individual panel opacity
+- [ ] Button opacity
+- [ ] Sidebar opacity
+- [ ] HUD opacity
+- [ ] Border opacity
+- [ ] Shadow opacity
+- [ ] Tooltip opacity
+- [ ] Notification opacity
+
+All opacity settings should use sliders from 0% to 100%.
+
+Prevent configurations that permanently make the menu inaccessible.
+
+CUSTOMIZATION
+
+- [ ] Corner radius
+- [ ] Border thickness
+- [ ] Shadow intensity
+- [ ] Shadow distance
+- [ ] Blur intensity
+- [ ] UI scale
+- [ ] Element spacing
+- [ ] Panel padding
+- [ ] Animation duration
+- [ ] Animation type
+- [ ] Scrolling speed
+- [ ] Font selection
+- [ ] Font size
+- [ ] Custom TTF and OTF fonts
+- [ ] Bold text
+- [ ] Italic text
+- [ ] Text shadows
+- [ ] Text outlines
+- [ ] Icon size
+- [ ] Background image import
+- [ ] Background image opacity
+- [ ] Background image scaling
+
+COLOR PICKER
+
+- [ ] RGB
+- [ ] HSV
+- [ ] HEX
+- [ ] Alpha
+- [ ] Color wheel
+- [ ] Gradient editor
+- [ ] Recently used colors
+- [ ] Favorite colors
+- [ ] Copy and paste colors
+- [ ] Optional rainbow mode
+- [ ] Rainbow speed
+- [ ] Color presets
+
+Provide built-in themes:
+
+- [ ] Vortex Dark
+- [ ] Midnight
+- [ ] AMOLED Black
+- [ ] Arctic White
+- [ ] Violet
+- [ ] Ocean Blue
+- [ ] Crimson
+- [ ] Emerald
+- [ ] Minimal
+- [ ] Transparent
+- [ ] Custom
+
+Allow users to:
+
+- [ ] Create themes
+- [ ] Save themes
+- [ ] Rename themes
+- [ ] Duplicate themes
+- [ ] Export themes
+- [ ] Import themes
+- [ ] Reset themes
+- [ ] Preview changes instantly
+
+Appearance settings must support the five existing configuration profiles.
+
+Add an emergency reset appearance keybind in case the user makes the UI unreadable.
+
+==================================================
+5. FIX PERFORMANCE MOD INSTALLATION
+==================================================
+
+The previous update claimed performance modifications were available, but users cannot reliably see or verify that they are installed and running.
+
+Investigate the entire mod installation and loading pipeline.
+
+Do not assume that a downloaded JAR means the mod loaded.
+
+Implement actual runtime verification using Fabric Loader APIs.
+
+For every performance mod display:
+
+- [ ] Mod icon
+- [ ] Mod name
+- [ ] Installed version
+- [ ] Available version
+- [ ] Installation location
+- [ ] File size
+- [ ] Compatibility status
+- [ ] Enabled status
+- [ ] Actual runtime loading status
+- [ ] Configuration button
+- [ ] Update button
+- [ ] Reinstall button
+- [ ] Remove button
+- [ ] Description
+
+Possible statuses:
+
+- [ ] Not installed
+- [ ] Downloading
+- [ ] Installed
+- [ ] Enabled
+- [ ] Disabled
+- [ ] Loaded
+- [ ] Requires restart
+- [ ] Missing dependency
+- [ ] Incompatible
+- [ ] Download failed
+- [ ] Corrupted
+- [ ] Failed to load
+- [ ] Unknown
+
+Never display "Loaded" unless Fabric confirms the mod is actually loaded.
+
+Investigate and implement compatible versions of:
+
+- [ ] Sodium
+- [ ] Lithium
+- [ ] FerriteCore
+- [ ] ImmediatelyFast
+- [ ] EntityCulling
+- [ ] More Culling
+- [ ] Dynamic FPS
+- [ ] FastQuit
+- [ ] ThreadTweak
+- [ ] Enhanced Block Entities
+- [ ] ScalableLux
+- [ ] Noisium
+- [ ] ModernFix
+- [ ] C2ME
+- [ ] Sodium Extra
+- [ ] Reese's Sodium Options
+- [ ] Krypton
+- [ ] Memory Leak Fix
+- [ ] Debugify
+- [ ] Cloth Config
+- [ ] YetAnotherConfigLib
+- [ ] Mod Menu
+- [ ] Iris (optional)
+- [ ] Fabric Language Kotlin when required
+
+Verify the current availability and compatibility of each mod with Minecraft 1.21.11 and Fabric.
+
+Some of these mods may be unavailable, unnecessary or incompatible.
+
+Do not install an incompatible mod simply because it appears on this list.
+
+Previous versions experienced problems with BadOptimizations and Sodium Extra. Investigate these properly before considering them again.
+
+Do not automatically install experimental performance mods.
+
+Check:
+
+- [ ] Minecraft version compatibility
+- [ ] Fabric Loader version compatibility
+- [ ] Fabric API compatibility
+- [ ] Java version compatibility
+- [ ] Required dependencies
+- [ ] Optional dependencies
+- [ ] Mod conflicts
+- [ ] Duplicate mods
+- [ ] Rendering compatibility
+- [ ] Known incompatibilities
+
+Create performance presets:
+
+1. Base
+2. Balanced
+3. Competitive PvP
+4. Maximum FPS
+5. High Quality
+6. Custom
+
+Allow individual modification selection.
+
+My primary hardware target:
+
+- [ ] MSI gaming laptop
+- [ ] NVIDIA GTX 1050 Ti
+- [ ] Older Intel mobile CPU
+- [ ] Limited RAM
+- [ ] Firefox running in the background
+
+Prioritize stable frame times, reduced CPU usage, reduced memory usage and minimal input latency.
+
+Do not force excessive RAM allocation.
+
+==================================================
+6. ACTUAL MOD MENU IN MINECRAFT
+==================================================
+
+Integrate the compatible open-source Mod Menu project by TerraformersMC where available.
+
+Also create a Vortex-specific mod management screen.
+
+Add a Mods button to:
+
+- [ ] Minecraft main menu
+- [ ] Pause menu
+- [ ] Vortex client menu
+- [ ] Minecraft Options menu where appropriate
+
+Display every loaded Fabric mod, including third-party mods.
+
+Information:
+
+- [ ] Mod name
+- [ ] Icon
+- [ ] Version
+- [ ] Author
+- [ ] Description
+- [ ] Mod ID
+- [ ] Dependencies
+- [ ] License
+- [ ] Configuration availability
+- [ ] Runtime status
+- [ ] File location
+
+Features:
+
+- [ ] Search mods
+- [ ] Sort mods
+- [ ] Filter by category
+- [ ] Filter enabled and disabled mods
+- [ ] Filter optimization mods
+- [ ] Open mod configuration
+- [ ] Open mods directory
+- [ ] Enable on next launch
+- [ ] Disable on next launch
+- [ ] Update on next launch
+- [ ] Identify missing dependencies
+- [ ] Identify conflicting mods
+
+Clearly distinguish Vortex built-in modules from external Fabric mods.
+
+Do not pretend that Fabric mods can be safely unloaded while Minecraft is running.
+
+Queue changes that require restarting Minecraft.
+
+==================================================
+7. BUILT-IN LAUNCHER MOD STORE
+==================================================
+
+THIS IS A MAJOR PRIORITY.
+
+Create a complete mod browser and installer directly inside the Vortex desktop launcher.
+
+The user must be able to discover, download, install, update and remove modifications without opening a web browser.
+
+Integrate official APIs from:
+
+- [ ] Modrinth
+- [ ] CurseForge
+
+Use their supported public interfaces and follow their distribution requirements.
+
+Never scrape protected download pages or bypass API restrictions.
+
+Use legitimate CurseForge API access. If an API key is required, provide a secure configuration mechanism and clearly explain this dependency.
+
+Never hardcode private API credentials into the repository or distributable launcher.
+
+The Modrinth integration must work independently of CurseForge availability.
+
+STRICT COMPATIBILITY FILTER
+
+Only display mods with an available compatible release for:
+
+Minecraft: 1.21.11
+Loader: Fabric
+
+Do not display:
+
+- [ ] Forge-only mods
+- [ ] NeoForge-only mods
+- [ ] Quilt-only mods
+- [ ] Bedrock modifications
+- [ ] Mods without a compatible 1.21.11 Fabric release
+- [ ] Server-only mods in the default client browser
+
+Do not rely only on project tags.
+
+Verify the actual downloadable file's supported Minecraft versions and mod loaders.
+
+MOD BROWSER LAYOUT
+
+Create a dedicated Mods page with tabs:
+
+- [ ] Discover
+- [ ] Installed
+- [ ] Updates
+- [ ] Performance
+- [ ] Favorites
+- [ ] Downloads
+- [ ] Disabled
+- [ ] Local Mods
+
+Include a provider selector:
+
+- [ ] All available providers
+- [ ] Modrinth
+- [ ] CurseForge
+
+Show mod cards containing:
+
+- [ ] Mod icon
+- [ ] Name
+- [ ] Author
+- [ ] Short description
+- [ ] Download count
+- [ ] Latest compatible version
+- [ ] Last updated date
+- [ ] Provider
+- [ ] Compatibility badge
+- [ ] Install button
+- [ ] Favorite button
+
+Provide categories:
+
+- [ ] Optimization
+- [ ] PvP
+- [ ] HUD
+- [ ] Visual
+- [ ] Audio
+- [ ] Inventory
+- [ ] Utility
+- [ ] Adventure
+- [ ] Building
+- [ ] World generation
+- [ ] Technology
+- [ ] Social
+- [ ] Accessibility
+- [ ] Libraries
+- [ ] Quality of life
+
+Search functionality:
+
+- [ ] Instant search
+- [ ] Search suggestions
+- [ ] Search history
+- [ ] Recently viewed
+- [ ] Search by author
+- [ ] Search by mod ID
+- [ ] Search by keyword
+
+Sorting:
+
+- [ ] Most downloaded
+- [ ] Most popular
+- [ ] Recently updated
+- [ ] Newest
+- [ ] Alphabetical
+- [ ] Relevance
+
+MOD DETAILS PAGE
+
+Clicking a mod should open an internal details page containing:
+
+- [ ] Large icon
+- [ ] Full description
+- [ ] Screenshots
+- [ ] Author information
+- [ ] Compatible versions
+- [ ] Changelog
+- [ ] Dependencies
+- [ ] Known incompatibilities
+- [ ] License
+- [ ] Download count
+- [ ] File size
+- [ ] Install button
+- [ ] Version selector
+- [ ] Favorite button
+
+Keep the user inside the launcher throughout the installation process.
+
+==================================================
+8. ONE-CLICK MOD INSTALLATION
+==================================================
+
+Example workflow:
+
+1. Open Vortex Launcher.
+2. Open Mods.
+3. Search for Sodium.
+4. Select Sodium.
+5. Click Install.
+6. Automatically resolve dependencies.
+7. Download the compatible version.
+8. Verify the file.
+9. Install it into the correct Vortex instance.
+10. Show Installed.
+11. Launch Minecraft.
+12. Confirm through Fabric Loader that Sodium loaded.
+
+No manual JAR downloading.
+No manually opening folders.
+No requirement to visit Modrinth or CurseForge websites.
+No unnecessary installation steps.
+
+Implement:
+
+- [ ] Automatic dependency resolution
+- [ ] Dependency version selection
+- [ ] Duplicate detection
+- [ ] Circular dependency detection
+- [ ] Conflict detection
+- [ ] File integrity verification
+- [ ] Download progress
+- [ ] Download speed
+- [ ] Download queue
+- [ ] Pause and resume where supported
+- [ ] Retry failed downloads
+- [ ] Cancel downloads
+- [ ] Download history
+- [ ] Automatic rollback
+- [ ] Previous version restoration
+- [ ] Safe installation transactions
+- [ ] Automatic backups
+
+Use the provider's published file hashes where available.
+
+JAR files contain executable code. Clearly display the selected mod and any additional dependencies before installation.
+
+Never silently install unrelated software.
+
+If a provider restricts third-party downloading, display an honest unavailable status rather than silently redirecting the user elsewhere.
+
+==================================================
+9. INSTALLED MOD MANAGEMENT
+==================================================
+
+Add a complete installed mods manager.
+
+Features:
+
+- [ ] Individual enable/disable switches
+- [ ] Enable all compatible mods
+- [ ] Disable all optional mods
+- [ ] Bulk updates
+- [ ] Update selected mods
+- [ ] Reinstall mods
+- [ ] Remove mods
+- [ ] Lock specific versions
+- [ ] Restore previous versions
+- [ ] Automatically check for updates
+- [ ] Optional automatic updates
+- [ ] Import local JAR files
+- [ ] Drag-and-drop installation
+- [ ] Open mods directory
+- [ ] Dependency tree
+- [ ] Mod conflict details
+- [ ] Missing dependency repair
+- [ ] Mod load failure detection
+
+Allow custom mod loadouts:
+
+- [ ] Vanilla
+- [ ] Competitive PvP
+- [ ] Survival
+- [ ] Maximum FPS
+- [ ] Custom
+
+Mod loadouts should be separate from the five existing in-game settings profiles.
+
+Allow linking a mod loadout to a settings profile.
+
+Do not delete user-installed mods when switching loadouts.
+
+Preserve disabled mods outside the active loading directory or use a reliable disabled-file mechanism.
+
+==================================================
+10. LAUNCHER UI IMPROVEMENTS
+==================================================
+
+Continue improving the existing Vortex launcher.
+
+Make it look and behave like a professionally developed Minecraft launcher.
+
+Navigation:
+
+- [ ] Home
+- [ ] Play
+- [ ] Mods
+- [ ] Resource Packs
+- [ ] Shaders
+- [ ] Performance
+- [ ] Instances
+- [ ] Accounts
+- [ ] Settings
+- [ ] Downloads
+
+Home page:
+
+- [ ] Large original Minecraft-inspired landscape artwork
+- [ ] Account information
+- [ ] Selected Minecraft version
+- [ ] Selected mod loader
+- [ ] Selected instance
+- [ ] Active performance preset
+- [ ] Active mod loadout
+- [ ] Installed mod count
+- [ ] Prominent Play button
+- [ ] Download progress
+- [ ] Recent activity
+- [ ] Update information
+- [ ] Quick settings
+
+Launcher appearance customization:
+
+- [ ] Accent color
+- [ ] Background image
+- [ ] Background darkness
+- [ ] Transparency
+- [ ] Font size
+- [ ] Window size
+- [ ] Compact mode
+- [ ] Reduced animations
+- [ ] Custom themes
+
+Support window resizing and high-DPI displays.
+
+Prevent clipped text, overlapping buttons and incorrectly scaled components.
+
+Ensure the interface remains responsive while downloading mods.
+
+Do not use Electron.
+
+Preserve a lightweight architecture.
+
+==================================================
+11. LAUNCH RELIABILITY
+==================================================
+
+Preserve the previous 0.3.1 SSL and offline fixes.
+
+The game must never refuse to launch solely because an optional performance modification is missing.
+
+Requirements:
+
+- [ ] Missing Sodium must not prevent launching.
+- [ ] Optional download failures must not prevent launching.
+- [ ] Offline mode must not contact mod providers.
+- [ ] Existing verified mods should be reused.
+- [ ] Previously authenticated offline play should remain available.
+- [ ] Updating Vortex must not erase authentication.
+- [ ] Updating Vortex must not reset profiles.
+- [ ] Updating Vortex must not delete user mods.
+- [ ] Do not require the official Minecraft Launcher.
+
+Add recovery features:
+
+- [ ] Launch in safe mode
+- [ ] Launch without optional mods
+- [ ] Restore last working mod configuration
+- [ ] Repair missing game dependencies
+- [ ] View crash reports
+- [ ] Open latest.log
+- [ ] Identify suspected incompatible mods
+- [ ] Copy diagnostic information
+
+Never disable TLS certificate validation to work around network errors.
+
+==================================================
+12. SERVER COMPLIANCE
+==================================================
+
+All built-in PvP modifications must be designed for legitimate gameplay.
+
+Do not implement:
+
+- [ ] Aim assistance
+- [ ] Automated attacks
+- [ ] Auto-clickers
+- [ ] Reach modification
+- [ ] Auto-totem
+- [ ] X-ray
+- [ ] Through-wall rendering
+- [ ] Automated inventory combat actions
+- [ ] Velocity manipulation
+- [ ] Combat packet manipulation
+- [ ] Anti-cheat evasion
+
+Provide a strict multiplayer preset that disables potentially restricted gameplay modifications.
+
+Keep the separate Vanilla instance completely free of Fabric and Vortex modifications.
+
+Do not claim universal server approval.
+
+Third-party mods downloaded from the browser must not automatically be labeled as server-safe.
+
+==================================================
+13. TESTING REQUIREMENTS
+==================================================
+
+Complete automated tests for:
+
+ARMOR
+
+- [ ] Exact durability calculation
+- [ ] Percentage precision
+- [ ] Enchanted armor
+- [ ] Mending repairs
+- [ ] Armor swapping
+- [ ] Broken armor
+- [ ] Unbreakable items
+- [ ] Custom durability values
+
+TEXTURES
+
+- [ ] Multiple PNGs in one folder
+- [ ] Switching between textures
+- [ ] Adding textures while Minecraft runs
+- [ ] Removing textures
+- [ ] Invalid PNGs
+- [ ] Texture persistence
+- [ ] Independent texture profiles
+- [ ] Resource reloads
+- [ ] Texture memory cleanup
+
+USER INTERFACE
+
+- [ ] Button overlap detection
+- [ ] Different GUI scales
+- [ ] 1280x720
+- [ ] 1366x768- 1920x1080
+- [ ] 2560x1440
+- [ ] 4K scaling
+- [ ] Transparency settings
+- [ ] Theme persistence
+- [ ] Invalid theme recovery
+
+MOD MANAGER
+
+- [ ] Modrinth search
+- [ ] CurseForge search when credentials are available
+- [ ] Compatible file filtering
+- [ ] Incompatible mod rejection
+- [ ] Dependency downloading
+- [ ] Mod installation
+- [ ] Mod updates
+- [ ] Mod disabling
+- [ ] Mod removal
+- [ ] Duplicate detection
+- [ ] Hash verification
+- [ ] Download interruption
+- [ ] Rollback
+- [ ] Missing dependency recovery
+- [ ] Actual Fabric runtime verification
+
+LAUNCHER
+
+- [ ] Fresh installation
+- [ ] Upgrade from 0.3.1
+- [ ] Offline launch
+- [ ] Online launch
+- [ ] Missing Sodium
+- [ ] Missing performance cache
+- [ ] Simulated TLS failure
+- [ ] Unreachable Modrinth
+- [ ] Unreachable CurseForge
+- [ ] Configuration preservation
+- [ ] Account preservation
+- [ ] Uninstallation
+- [ ] Vanilla instance isolation
+
+Launch Minecraft in automated testing and verify that the expected mod IDs appear in Fabric Loader's actual loaded mod list.
+
+Do not consider a mod successfully integrated simply because its file exists.
+
+==================================================
+14. DEVELOPMENT PRIORITIES
+==================================================
+
+Work in this order:
+
+Phase 1:
+- [ ] Fix armor durability accuracy.
+- [ ] Fix missing performance mods.
+- [ ] Implement actual loaded mod detection.
+- [ ] Integrate Mod Menu.
+
+Phase 2:
+- [ ] Implement the Modrinth browser.
+- [ ] Implement one-click installation.
+- [ ] Implement dependency resolution.
+- [ ] Implement installed mod management.
+- [ ] Integrate CurseForge where authorized.
+
+Phase 3:
+- [ ] Redesign Texture Studio.
+- [ ] Add multiple texture thumbnails.
+- [ ] Add folder monitoring.
+- [ ] Add live texture switching.
+
+Phase 4:
+- [ ] Redesign in-game UI.
+- [ ] Add appearance customization.
+- [ ] Add theme editor.
+- [ ] Improve HUD customization.
+
+Phase 5:
+- [ ] Improve launcher design.
+- [ ] Add mod loadouts.
+- [ ] Complete testing.
+- [ ] Package installer.
+
+==================================================
