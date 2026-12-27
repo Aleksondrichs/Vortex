@@ -58,6 +58,10 @@ jobs:
               grep -F "VORTEX_MOD $mod |" smoke.log
             done
           fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Vortex-Screens-${{ matrix.preset }}
+          path: run/vortex-screen-*.png
   installer:
     needs: mod
     runs-on: windows-latest

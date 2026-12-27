@@ -15,6 +15,7 @@ namespace Vortex {
             File.WriteAllText(Runtime.Exe,"stand-in; never executed");
             Directory.CreateDirectory(Path.Combine(Runtime.Data,"libraries"));
             Runtime.Init();
+            Browser.VerifyCatalog().GetAwaiter().GetResult();
             Expect((int)ServicePointManager.SecurityProtocol==0,"Windows TLS defaults even with Prism installed");
             int attempts=0,opens=0;
             Action<string,string,bool> dispatch=(mode,name,vanilla)=>{

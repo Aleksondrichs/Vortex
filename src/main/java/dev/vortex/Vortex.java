@@ -93,6 +93,13 @@ public final class Vortex implements ClientModInitializer {
             while(!left.isEmpty()&&left.peek()<cut)left.remove();
             while(!right.isEmpty()&&right.peek()<cut)right.remove();
             if(SMOKE && c.getOverlay()==null && c.currentScreen!=null && ++frames>30){
+                if(frames==49||frames==69){
+                    try{
+                        var win=c.getWindow();
+                        var screenshot=new java.awt.Robot().createScreenCapture(new java.awt.Rectangle(win.getX(),win.getY(),win.getWidth(),win.getHeight()));
+                        javax.imageio.ImageIO.write(screenshot,"png",new java.io.File("vortex-screen-"+frames+".png"));
+                    }catch(Exception e){e.printStackTrace();}
+                }
                 if(frames<=70){
                     if((frames-31)%5==0){
                         int page=(frames-31)/5;

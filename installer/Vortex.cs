@@ -503,6 +503,55 @@ namespace Vortex {
     }
 
     internal sealed class Browser : Form {
+        sealed class ApiClient:WebClient {
+            protected override WebRequest GetWebRequest(Uri uri){
+                var req=(HttpWebRequest)base.GetWebRequest(uri);
+                req.AllowAutoRedirect=false;
+                req.Timeout=15000;
+                return req;
+            }
+        }
+        public class CFResult<T>{public T[] data;}
+        public class CFProject{public int id;public string name,summary;public bool? allowModDistribution;}
+        public class CFDep{public int modId,relationType;}
+        public class CFHash{public int algo;public string value;}
+        public class CFFile{public int id,releaseType,modId;public string fileName,downloadUrl;public string[] gameVersions;public CFHash[] hashes;public CFDep[] dependencies;}
+        readonly TextBox apiKey=new TextBox{UseSystemPasswordChar=true};
+        async Task<T[]> CurseGet<T>(string path){
+            using(var web=new ApiClient{Encoding=Encoding.UTF8}){
+                web.Headers["x-api-key"]=apiKey.Text.Trim();
+                var raw=await web.DownloadStringTaskAsync("https://api.curseforge.com/v1/mods/"+path);
+                return Json<CFResult<T>>(raw).data;
+            }
+        }
+        async Task<Release> CurseFile(int id){
+            var files=await CurseGet<CFFile>(id+"/files?gameVersion=1.21.11&modLoaderType=4");
+            foreach(var file in files){
+                if(file.modId!=id||file.releaseType!=1||String.IsNullOrEmpty(file.downloadUrl)||!file.gameVersions.Contains("1.21.11")||!file.gameVersions.Contains("Fabric"))continue;
+                var url=new Uri(file.downloadUrl);
+                if(url.Scheme!="https"||!url.Host.EndsWith(".forgecdn.net",StringComparison.OrdinalIgnoreCase)||!file.fileName.EndsWith(".jar"))continue;
+                var sha=file.hashes.FirstOrDefault(x=>x.algo==1);
+                if(sha==null||!Regex.IsMatch(sha.value,"^[a-fA-F0-9]{40}$"))continue;
+                return new Release{project_id="cf"+id,id=file.id.ToString(),version_type="release",version_number=file.fileName,loaders=new[]{"fabric"},game_versions=file.gameVersions,
+                    files=new[]{new Asset{filename=file.fileName,url=file.downloadUrl,hashes=new Dictionary<string,string>{{"sha1",sha.value.ToLowerInvariant()}}}},
+                    dependencies=file.dependencies.Where(d=>d.relationType==3).Select(d=>new Dep{dependency_type="required",project_id="cf"+d.modId}).ToArray()};
+            }
+            return null;
+        }
+        async Task Curse(){
+            if(String.IsNullOrWhiteSpace(apiKey.Text)){status.Text="Enter your authorized CurseForge API key in the masked field. It is not saved.";return;}
+            Clear();status.Text="Checking CurseForge files...";
+            var hits=await CurseGet<CFProject>("search?gameId=432&classId=6&gameVersion=1.21.11&modLoaderType=4&pageSize=10&searchFilter="+Uri.EscapeDataString(query.Text.Trim()));
+            foreach(var hit in hits){
+                if(hit.allowModDistribution==false)continue;
+                var r=await CurseFile(hit.id);
+                if(r==null)continue;
+                choices.Add(r);descriptions.Add(hit.name+"\nCurseForge  /  Fabric 1.21.11\n\n"+hit.summary+"\n\n"+r.version_number);
+                results.Items.Add(hit.name);
+            }
+            status.Text=choices.Count+" directly downloadable CurseForge matches. Verify client support before installing.";
+            if(choices.Count>0)results.SelectedIndex=0;
+        }
         const string API="https://api.modrinth.com/v2/";
         const string Filter="?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.11%22%5D&include_changelog=false";
         static readonly string Mods=Path.Combine(Runtime.Game,"mods");
@@ -515,8 +564,7 @@ namespace Vortex {
             public string[] game_versions,loaders;
             public Asset[] files;
             public Dep[] dependencies;
-            public Asset Jar(){return files.Where(f=>f.filename.EndsWith(".jar")&&f.url.StartsWith("https://cdn.modrinth.com/data/"+project_id+"/",StringComparison.Ordinal)
-                &&f.hashes.ContainsKey("sha512")).OrderByDescending(f=>f.primary).FirstOrDefault();}
+            public Asset Jar(){return files.Where(f=>f.filename.EndsWith(".jar")&&((project_id.StartsWith("cf")&&f.hashes.ContainsKey("sha1")&&new Uri(f.url).Host.EndsWith(".forgecdn.net"))||(f.url.StartsWith("https://cdn.modrinth.com/data/"+project_id+"/",StringComparison.Ordinal)&&f.hashes.ContainsKey("sha512")))).OrderByDescending(f=>f.primary).FirstOrDefault();}
             public bool Compatible(){return game_versions.Contains("1.21.11")&&loaders.Contains("fabric")&&version_type=="release"&&Jar()!=null;}
         }
         public class Meta {public string id,version;}
@@ -536,6 +584,15 @@ namespace Vortex {
         }
         static async Task<T> Get<T>(string endpoint){
             using(var w=Client())return Json<T>(await w.DownloadStringTaskAsync(API+endpoint));
+        }
+        internal static async Task VerifyCatalog(){
+            var r=await Find("mOgUt4GM");
+            if(r==null||!r.Compatible()||r.project_id!="mOgUt4GM")throw new IOException("Missing Mod Menu release");
+            Console.WriteLine("MOD_MENU "+r.version_number);
+            r.loaders=new[]{"forge"};
+            if(r.Compatible())throw new IOException("Accepted Forge");
+            r.loaders=new[]{"fabric"};r.game_versions=new[]{"1.21.10"};
+            if(r.Compatible())throw new IOException("Accepted wrong Minecraft version");
         }
         static async Task<Release> Find(string project){
             var versions=await Get<Release[]>("project/"+Uri.EscapeDataString(project)+"/version"+Filter);
@@ -570,11 +627,17 @@ namespace Vortex {
         public Browser(){
             Text="Vortex   /   Fabric 1.21.11   /   Mods";
             Font=new Font("Segoe UI",10);BackColor=Color.FromArgb(12,19,32);
-            ClientSize=new Size(850,485);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;
+            ClientSize=new Size(850,548);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;
             StartPosition=FormStartPosition.CenterParent;
             Add(query,18,22,225,30,"");
             Btn("Search Modrinth",253,151,Discover);
-            Btn("Mod Menu",414,107,async delegate{query.Text="Mod Menu";await Discover();});
+            Btn("Mod Menu",414,107,async delegate{
+                Clear();status.Text="Checking Mod Menu releases...";
+                var r=await Find("mOgUt4GM");
+                if(r==null){status.Text="No stable compatible Mod Menu release found.";return;}
+                choices.Add(r);descriptions.Add("Mod Menu by TerraformersMC\n\n"+r.version_number+"\n\nReview to install. Restart Minecraft to use the in-game Mods menu.");
+                results.Items.Add("Mod Menu");results.SelectedIndex=0;status.Text="Modrinth / Fabric 1.21.11";
+            });
             Btn("Installed",531,123,Installed);
             Btn("Last runtime",664,166,Report);
             Add(results,18,72,393,345,"");results.IntegralHeight=false;results.HorizontalScrollbar=true;
@@ -590,6 +653,10 @@ namespace Vortex {
                 action.Text=choices.Count>0?"Review installation":paths.Count>0&&paths[i].EndsWith(".disabled")?"Enable on restart":"Disable on restart";
             };
             FormClosing+=(s,e)=>{if(working)e.Cancel=true;};
+            Add(new Label(),18,498,202,25,"CurseForge key (session)");
+            Add(apiKey,226,496,376,27,"");
+            var curse=new Button();Add(curse,612,492,218,35,"Search CurseForge");
+            curse.Click+=async(s,e)=>await Run(Curse);
             Shown+=async(s,e)=>await Run(Installed);
         }
         async Task Discover(){
@@ -632,11 +699,11 @@ namespace Vortex {
                 if(plan[r.project_id].id!=r.id)throw new IOException("Conflicting dependency versions");
                 return;
             }
-            if(r.project_id=="P7dR8mSH"&&File.Exists(Path.Combine(Mods,"fabric-api.jar")))return;
+            if((r.project_id=="P7dR8mSH"||r.project_id=="cf306612")&&File.Exists(Path.Combine(Mods,"fabric-api.jar")))return;
             plan.Add(r.project_id,r);
             foreach(var d in r.dependencies.Where(d=>d.dependency_type=="required")){
                 if(d.project_id==null)throw new IOException("Unsupported external dependency");
-                var dep=d.version_id==null?await Find(d.project_id):await Get<Release>("version/"+Uri.EscapeDataString(d.version_id));
+                var dep=r.project_id.StartsWith("cf") && r.files[0].hashes.ContainsKey("sha1")?await CurseFile(int.Parse(d.project_id.Substring(2))):d.version_id==null?await Find(d.project_id):await Get<Release>("version/"+Uri.EscapeDataString(d.version_id));
                 if(dep==null||dep.project_id!=d.project_id)throw new IOException("Missing compatible dependency");
                 await Resolve(dep,plan);
             }
@@ -653,7 +720,7 @@ namespace Vortex {
             var plan=new Dictionary<string,Release>();
             await Resolve(choices[i],plan);
             if(plan.Count==0){status.Text="Included with Vortex.";return;}
-            if(MessageBox.Show(this,"Install executable mods from Modrinth?\n\n"+string.Join("\n",plan.Values.Select(v=>v.Jar().filename))+"\n\nClose the game first. Restart to apply.","Review downloads",MessageBoxButtons.OKCancel)!=DialogResult.OK){status.Text="Cancelled.";return;}
+            if(MessageBox.Show(this,"Install these executable mods?\n\n"+string.Join("\n",plan.Values.Select(v=>v.Jar().filename))+"\n\nClose the game first. Restart to apply.","Review downloads",MessageBoxButtons.OKCancel)!=DialogResult.OK){status.Text="Cancelled.";return;}
             string stage=Directory.CreateDirectory(Path.Combine(Runtime.Data,Guid.NewGuid().ToString("N"))).FullName;
             var files=new List<string>();var added=new Stack<string>();
             try{
@@ -666,8 +733,9 @@ namespace Vortex {
                     status.Text="Verifying "+asset.filename;
                     var tmp=Path.Combine(stage,"store-"+release.project_id+".jar");
                     using(var w=Client())await w.DownloadFileTaskAsync(asset.url,tmp);
-                    using(var sha=SHA512.Create())using(var stream=File.OpenRead(tmp))
-                        if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!=asset.hashes["sha512"])throw new IOException("Checksum mismatch");
+                    bool cf=asset.hashes.ContainsKey("sha1")&&!asset.hashes.ContainsKey("sha512");
+                    using(var sha=cf?(HashAlgorithm)SHA1.Create():SHA512.Create())using(var stream=File.OpenRead(tmp))
+                        if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant()!=asset.hashes[cf?"sha1":"sha512"])throw new IOException("Checksum mismatch");
                     var meta=ReadMeta(tmp);
                     if(meta==null||String.IsNullOrEmpty(meta.id))throw new IOException("Missing Fabric metadata");
                     if(!ids.Add(meta.id)){
