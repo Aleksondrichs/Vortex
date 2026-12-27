@@ -9,11 +9,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class UpgradeTest {
     @Test void wear(){
         assertEquals(100,Wear.percent(400,400));
-        assertEquals(99,Wear.percent(399,400));
+        assertEquals(99.75,Wear.percent(399,400));
         assertEquals(15,Wear.percent(60,400));
-        assertEquals(1,Wear.percent(1,400));
+        assertEquals(0.25,Wear.percent(1,400));
         assertEquals(0,Wear.percent(0,400));
-        assertEquals(0,Wear.percent(0,0));
+        assertTrue(Double.isNaN(Wear.percent(0,0)));
+        assertEquals("97.57%",Wear.label(Wear.percent(1523,1561),2));
+        assertEquals("0.001%",Wear.label(Wear.percent(1,100000),3));
+        assertEquals("100%",Wear.label(99.9,0));
     }
     @Test void pvpSettings(@TempDir Path temp)throws Exception{
         var path=temp.resolve("profiles.json");

@@ -69,6 +69,17 @@ public final class Vortex implements ClientModInitializer {
     public void onInitializeClient(){
         try{p=Profiles.load(folder.resolve("profiles.json"));}
         catch(IOException e){e.printStackTrace();return;}
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc->{
+            try{
+                Files.createDirectories(folder);
+                var rows=FabricLoader.getInstance().getAllMods().stream().map(m->{
+                    var meta=m.getMetadata();
+                    return meta.getId()+" | "+meta.getVersion().getFriendlyString()+" | "+meta.getName();
+                }).sorted().toList();
+                Files.write(folder.resolve("loaded-mods.txt"),rows);
+                if(SMOKE)rows.forEach(row->System.out.println("VORTEX_MOD "+row));
+            }catch(IOException error){error.printStackTrace();}
+        });
         ScreenEvents.AFTER_INIT.register((mc,screen,w,h)->{
             if(screen instanceof net.minecraft.client.gui.screen.option.OptionsScreen)
                 Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Item PNGs"),
@@ -121,16 +132,17 @@ public final class Vortex implements ClientModInitializer {
             return y+18;
         }
         int max=stack.getMaxDamage(),damage=stack.getDamage(),left=Math.max(0,max-damage);
-        int pct=Wear.percent(left,max);
+        if(max<=0)return y+18;
+        double pct=Wear.percent(left,max);
         boolean low=s.alert&&pct<=s.warn;
         int color=low?0xffff6969:pct<40?0xffffc457:0xff60efd0;
-        String label=s.percent?pct+"%":left+"/"+max;
+        String label=s.percent?Wear.label(pct,s.digits):left+"/"+max;
         ctx.drawTextWithShadow(c.textRenderer,label+(low?" !":""),x+21,y+2,color);
         String loss="-"+damage;
         if(damage>0 && c.textRenderer.getWidth(loss)+c.textRenderer.getWidth(label+(low?" !":""))<86)
             ctx.drawTextWithShadow(c.textRenderer,loss,x+110-c.textRenderer.getWidth(loss),y+2,0xffd5deeb);
         ctx.fill(x+21,y+12,x+110,y+15,0xff374759);
-        ctx.fill(x+21,y+12,x+21+89*pct/100,y+15,color);
+        ctx.fill(x+21,y+12,x+21+(int)Math.round(89*pct/100),y+15,color);
         return y+18;
     }
     private static void stroke(DrawContext ctx,int a,int b,int g,int l,int k,int r,boolean dot){

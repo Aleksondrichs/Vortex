@@ -130,7 +130,12 @@ final class Dashboard extends Screen {
     }
     private void pvp(){
         toggle(0,46,"Armor HUD",s.armor,()->s.armor=!s.armor);
-        toggle(146,46,"Percent",s.percent,()->s.percent=!s.percent);
+        btn(146,46,144,s.percent?"Precision: "+s.digits+" decimals":"Remaining / max",()->{
+            if(!s.percent){s.percent=true;s.digits=0;}
+            else if(s.digits==3)s.percent=false;
+            else s.digits++;
+            changed();clearAndInit();
+        });
         toggle(0,68,"Held tools",s.tools,()->s.tools=!s.tools);
         toggle(146,68,"Wear alert",s.alert,()->s.alert=!s.alert);
         toggle(0,90,"Keystrokes",s.keys,()->s.keys=!s.keys);

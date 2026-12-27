@@ -1,9 +1,12 @@
 package dev.vortex;
 
 final class Wear {
-    static int percent(int left,int max){
-        if(max<=0||left<=0)return 0;
-        if(left>=max)return 100;
-        return Math.max(1,(int)(100L*left/max));
+    static double percent(int left,int max){
+        return max<=0?Double.NaN:100.0*left/max;
+    }
+    static String label(double pct,int precision){
+        if(!Double.isFinite(pct))return "N/A";
+        return java.math.BigDecimal.valueOf(pct).setScale(Math.clamp(precision,0,3),
+            java.math.RoundingMode.HALF_UP).toPlainString()+"%";
     }
 }

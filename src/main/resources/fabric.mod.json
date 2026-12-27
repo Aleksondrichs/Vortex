@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "vortex",
   "name": "Vortex Client",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "environment": "client",
   "entrypoints": {
     "client": [
