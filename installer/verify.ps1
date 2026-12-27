@@ -1,0 +1,37 @@
+$ErrorActionPreference='Stop'
+$dest=Join-Path $env:RUNNER_TEMP 'Vortex Test'
+$instance=Join-Path $dest 'data\instances\Vortex'
+$game=Join-Path $instance 'minecraft'
+function Install-Vortex {
+    $process=Start-Process ./dist/VortexClient-Setup.exe -ArgumentList ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="'+$dest+'"') -PassThru -Wait
+    if ($process.ExitCode) {throw "Setup failed $($process.ExitCode)"}
+}
+function Prepare-Vortex {
+    $process=Start-Process "$dest\VortexClient.exe" -ArgumentList '--prepare' -PassThru -Wait
+    if ($process.ExitCode) {
+        Get-Content "$dest\setup-error.txt" -ErrorAction Continue
+        throw "Preparation failed $($process.ExitCode)"
+    }
+}
+Install-Vortex
+Prepare-Vortex
+$engine="$dest\engine\12.0.0\prismlauncher.exe"
+$proc=Start-Process $engine -ArgumentList '--version' -RedirectStandardOutput "$dest\version.txt" -PassThru
+if (!$proc.WaitForExit(30000) -or $proc.ExitCode) {throw 'Prism failed to start'}
+Get-Content "$dest\version.txt"
+if (!(Select-String -Quiet -Path "$dest\data\prismlauncher.cfg" -Pattern 'AutomaticJavaDownload=true')) {throw 'Java missing'}
+if ((Get-Content "$instance\mmc-pack.json" -Raw | ConvertFrom-Json).components.version -notcontains '0.18.6') {throw 'Missing Fabric'}
+$jar='VortexClient-1.21.11.jar'
+if ((Get-FileHash "$game\mods\$jar").Hash -ne (Get-FileHash "build/libs/$jar").Hash) {throw 'Bad mod'}
+if ((Get-FileHash "$game\mods\fabric-api.jar").Hash -ne (Get-FileHash 'build/setup/fabric-api.jar').Hash) {throw 'Bad API'}
+$sentinels=@("$game\options.txt","$game\mods\keep.txt","$dest\data\accounts.json","$game\saves\world\level.dat","$game\config\vortex\profiles.json")
+foreach($file in $sentinels){New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null;Set-Content $file 'preserve'}
+Add-Content "$instance\instance.cfg" "KeepMe=true"
+Install-Vortex
+Prepare-Vortex
+if (!(Select-String -Quiet -Path "$instance\instance.cfg" -Pattern 'KeepMe=true')) {throw 'Settings lost'}
+foreach($file in $sentinels){if ((Get-Content $file) -ne 'preserve') {throw "Overwrote $file"}}
+$remove=Start-Process "$dest\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+if ($remove.ExitCode -or (Test-Path "$game\mods\$jar")) {throw 'Uninstall failed'}
+foreach($file in $sentinels){if ((Get-Content $file) -ne 'preserve') {throw "Lost $file"}}
+Write-Host 'Fresh install, verified engine startup, update, user data preservation and uninstall passed.'

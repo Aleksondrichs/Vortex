@@ -1,30 +1,30 @@
 [Setup]
-AppId=VortexFabric12111
-AppName=Vortex Client - Fabric Edition
-AppVersion=0.1.0
-DefaultDirName={userappdata}\VortexClient\game
-DisableDirPage=no
+AppId=VortexStandalone12111
+AppName=Vortex Client
+AppVersion=0.2.0
+DefaultDirName={localappdata}\VortexClient
+DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
 OutputBaseFilename=VortexClient-Setup
 WizardStyle=modern
-UninstallFilesDir={app}\vortex-uninstall
-UninstallDisplayName=Vortex Client Mod (1.21.11)
+UninstallDisplayIcon={app}\VortexClient.exe
+ArchitecturesAllowed=x64compatible
+DisableWelcomePage=no
 UsePreviousAppDir=yes
-AppendDefaultDirName=no
+AppMutex=Local\VortexClientLauncher12111
 [Messages]
-SelectDirDesc=Select a Minecraft 1.21.11 Fabric game folder
-SelectDirLabel3=Choose the instance folder containing mods, not the mods folder itself. Requires Java 21, Fabric Loader 0.18.6 and Fabric API 0.141.3 for 1.21.11. This installs only Vortex. Close Minecraft first.
+WelcomeLabel2=Install Vortex for Minecraft Java 1.21.11.%n%nYour first online launch downloads portable Prism Launcher, Java, Minecraft and Fabric automatically. Use a licensed Microsoft account. No official launcher is needed.%n%nClose Vortex, Prism and Minecraft before updating. Your worlds, settings and login stay on this PC.
 [Files]
-Source: "..\build\libs\VortexClient-1.21.11.jar"; DestDir: "{app}\mods"; Flags: ignoreversion
-[Code]
-function NextButtonClick(CurPageID: Integer): Boolean;
-begin
-  Result := True;
-  if (CurPageID = wpSelectDir) and (CompareText(ExtractFileName(RemoveBackslashUnlessRoot(WizardDirValue)), 'mods') = 0) then
-  begin
-    MsgBox('Select the parent of the mods folder.', mbError, MB_OK);
-    Result := False;
-  end;
-end;
+Source: "..\build\setup\VortexClient.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\setup\engine.sha256"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\libs\VortexClient-1.21.11.jar"; DestDir: "{app}\data\instances\Vortex\minecraft\mods"; Flags: ignoreversion
+Source: "..\build\setup\fabric-api.jar"; DestDir: "{app}\data\instances\Vortex\minecraft\mods"; Flags: ignoreversion
+Source: "mmc-pack.json"; DestDir: "{app}\data\instances\Vortex"; Flags: ignoreversion
+Source: "..\THIRD_PARTY_LICENSES.md"; DestDir: "{app}"; Flags: ignoreversion
+[Icons]
+Name: "{userprograms}\Vortex Client"; Filename: "{app}\VortexClient.exe"
+Name: "{userdesktop}\Vortex Client"; Filename: "{app}\VortexClient.exe"
+[Run]
+Filename: "{app}\VortexClient.exe"; Description: "Open Vortex Client"; Flags: postinstall nowait skipifsilent
