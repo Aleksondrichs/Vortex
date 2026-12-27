@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.vortex",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "HandMixin",
+    "OverlayAccess",
+    "MouseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
