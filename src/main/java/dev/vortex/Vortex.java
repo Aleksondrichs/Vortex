@@ -95,9 +95,8 @@ public final class Vortex implements ClientModInitializer {
             if(SMOKE && c.getOverlay()==null && c.currentScreen!=null && ++frames>30){
                 if(frames==49||frames==69){
                     try{
-                        var win=c.getWindow();
-                        var screenshot=new java.awt.Robot().createScreenCapture(new java.awt.Rectangle(win.getX(),win.getY(),win.getWidth(),win.getHeight()));
-                        javax.imageio.ImageIO.write(screenshot,"png",new java.io.File("vortex-screen-"+frames+".png"));
+                        System.out.println("VORTEX_CAPTURE_"+frames);
+                        Thread.sleep(1100);
                     }catch(Exception e){e.printStackTrace();}
                 }
                 if(frames<=70){

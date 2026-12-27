@@ -43,6 +43,7 @@ jobs:
           gradle-version: '9.2.1'
       - if: matrix.preset == 'full'
         run: python3 installer/verify-mods.py
+      - run: python3 -m pip install pillow
       - name: Launch Minecraft under a virtual display
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -50,7 +51,7 @@ jobs:
           PRESET: ${{ matrix.preset }}
         run: |
           set -o pipefail
-          timeout 240 xvfb-run -a gradle --no-daemon runClient | tee smoke.log
+          timeout 240 xvfb-run -a python3 installer/screens.py | tee smoke.log
           grep -q VORTEX_READY smoke.log
           test "$(grep -c VORTEX_LAYOUT smoke.log)" = 8
           if [ "$PRESET" = full ]; then
@@ -61,7 +62,8 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: Vortex-Screens-${{ matrix.preset }}
-          path: run/vortex-screen-*.png
+          path: vortex-screen-*.png
+          if-no-files-found: error
   installer:
     needs: mod
     runs-on: windows-latest
