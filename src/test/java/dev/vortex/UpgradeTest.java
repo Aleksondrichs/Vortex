@@ -31,10 +31,10 @@ class UpgradeTest {
     }
     @Test void oneImage(@TempDir Path temp)throws Exception{
         Files.createFile(temp.resolve("readme.txt"));
-        assertThrows(IOException.class,()->ItemFolders.singlePng(temp));
+        assertTrue(ItemFolders.pngs(temp).isEmpty());
         var png=Files.createFile(temp.resolve("test.PNG"));
-        assertEquals(png,ItemFolders.singlePng(temp));
+        assertEquals(png,ItemFolders.pngs(temp).getFirst());
         Files.createFile(temp.resolve("extra.png"));
-        assertThrows(IOException.class,()->ItemFolders.singlePng(temp));
+        assertEquals(2,ItemFolders.pngs(temp).size());
     }
 }

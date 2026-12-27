@@ -15,7 +15,7 @@ import java.util.Locale;
 
 final class ItemFolders extends Screen {
     private final Screen parent;
-    private String item="diamond_sword",message="Any PNG filename works. Keep one image per folder.";
+    private String item="diamond_sword",message="Choose an item or browse its PNGs.";
     private boolean importing;
     private int x,y;
     ItemFolders(Screen parent){
@@ -38,10 +38,11 @@ final class ItemFolders extends Screen {
         });
         button(0,76,290,"1   Open this item's PNG folder",()->{
             if(!valid())return;
-            try{Util.getOperatingSystem().open(Files.createDirectories(folder()));message="Drop a PNG into the folder, then click Apply.";}
+            try{Util.getOperatingSystem().open(Files.createDirectories(folder()));message="Drop a PNG into the folder, then browse PNGs.";}
             catch(Exception e){message="Could not open folder.";}
         });
-        button(0,102,142,"2   Apply PNG",this::apply);
+        button(0,102,142,"2   Browse PNGs",()->{if(valid())client.setScreen(new Gallery(this,folder()));});
+        button(0,17,290,"Browse items",()->client.setScreen(new Gallery(this,null)));
         button(148,102,142,"Restore default",()->{
             if(!valid()||importing||Textures.busy)return;
             update(item,null);
@@ -56,12 +57,11 @@ final class ItemFolders extends Screen {
         if(!ok)message="Enter a valid vanilla ID, e.g. diamond_sword.";
         return ok;
     }
-    static Path singlePng(Path dir)throws IOException{
+    static java.util.List<Path> pngs(Path dir)throws IOException{
         try(var files=Files.list(dir)){
             var entries=files.filter(p->Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)
-                &&p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".png")).limit(2).toList();
-            if(entries.size()!=1)throw new IOException("Keep exactly one PNG in this folder.");
-            return entries.getFirst();
+                &&p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".png")).sorted().toList();
+            return entries;
         }
     }
     private void update(String id,String name){
@@ -77,7 +77,9 @@ final class ItemFolders extends Screen {
         message=name==null?"Restored. Source file kept.":"Saved "+id;
         Textures.apply(client,msg->message=msg);
     }
-    private void apply(){
+    void select(String id){item=id;client.setScreen(this);}
+    void apply(Path file){
+        client.setScreen(this);
         if(!valid()||importing||Textures.busy)return;
         String id=item;
         Path dir=folder();
@@ -85,11 +87,11 @@ final class ItemFolders extends Screen {
         int target=Vortex.p.active;
         importing=true;message="Reading image...";
         CompletableFuture.supplyAsync(()->{
-            try{return Textures.importPng(singlePng(Files.createDirectories(dir)),Vortex.images);}
+            try{return Textures.importPng(file,Vortex.images);}
             catch(IOException e){throw new UncheckedIOException(e);}
         }).whenCompleteAsync((name,error)->{
             importing=false;
-            if(error!=null){message="Need one square PNG, 16–1024 px, up to 8 MiB.";return;}
+            if(error!=null){message="Use a square PNG, 16–1024 px, up to 8 MiB.";return;}
             if(target==Vortex.p.active&&!Textures.busy)update(id,name);
             else message="Profile changed or busy. Apply again.";
         },mc);
@@ -98,7 +100,7 @@ final class ItemFolders extends Screen {
         ctx.fill(x-10,y-10,x+300,y+195,0xf5101926);
         ctx.fill(x-10,y-10,x+300,y-8,0xff46d9ff);
         ctx.drawTextWithShadow(textRenderer,"ITEM PNGs   /   "+textRenderer.trimToWidth(Vortex.p.current().name,170),x,y,0xff78defc);
-        ctx.drawTextWithShadow(textRenderer,"Item ID   /   standard flat textures",x,y+30,0xffd5e8ff);
+        ctx.drawTextWithShadow(textRenderer,"Item ID   /   standard flat textures",x,y+37,0xffd5e8ff);
         ctx.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(Textures.busy?"Reloading resources...":message,288),x,y+132,0xffc7e9ff);
         ctx.drawTextWithShadow(textRenderer,textRenderer.trimToWidth("items/slot-"+(Vortex.p.active+1)+"/"+item,288),x,y+146,0xff91a8c2);
         super.render(ctx,mx,my,delta);

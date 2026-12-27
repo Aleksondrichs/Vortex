@@ -93,10 +93,10 @@ public final class Vortex implements ClientModInitializer {
             while(!left.isEmpty()&&left.peek()<cut)left.remove();
             while(!right.isEmpty()&&right.peek()<cut)right.remove();
             if(SMOKE && c.getOverlay()==null && c.currentScreen!=null && ++frames>30){
-                if(frames<=60){
+                if(frames<=70){
                     if((frames-31)%5==0){
                         int page=(frames-31)/5;
-                        c.setScreen(page==5?new ItemFolders(c.currentScreen):new Dashboard(page));
+                        c.setScreen(page==7?new Gallery(new ItemFolders(c.currentScreen),null):page==6?new ItemFolders(c.currentScreen):new Dashboard(page));
                         verifyLayout(c.currentScreen);
                     }
                     return;
@@ -183,8 +183,8 @@ public final class Vortex implements ClientModInitializer {
         }
     }
     static void line(DrawContext ctx,MinecraftClient c,int x,int y,String text){
-        ctx.fill(x,y,x+c.textRenderer.getWidth(text)+10,y+12,0xbe141322);
-        ctx.fill(x,y,x+2,y+12,0xff42d8fa);
+        ctx.fill(x,y,x+c.textRenderer.getWidth(text)+10,y+12,(p.current().opacityHUD*255/100<<24)|p.current().panel);
+        ctx.fill(x,y,x+2,y+12,0xff000000|p.current().accent);
         ctx.drawTextWithShadow(c.textRenderer,text,x+5,y+2,0xfff6f1ff);
     }
 }

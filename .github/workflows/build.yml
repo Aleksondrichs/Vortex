@@ -52,14 +52,12 @@ jobs:
           set -o pipefail
           timeout 240 xvfb-run -a gradle --no-daemon runClient | tee smoke.log
           grep -q VORTEX_READY smoke.log
-          test "$(grep -c VORTEX_LAYOUT smoke.log)" = 6
+          test "$(grep -c VORTEX_LAYOUT smoke.log)" = 8
           if [ "$PRESET" = full ]; then
             for mod in sodium lithium ferritecore immediatelyfast entityculling dynamic_fps cloth-config moreculling fastquit threadtweak; do
               grep -F "VORTEX_MOD $mod |" smoke.log
             done
           fi
-      - run: |
-          curl -fsSL -A 'Aleksondrichs/Vortex-compatibility/0.4' 'https://api.modrinth.com/v2/project/modmenu/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.11%22%5D' | jq -r '.[0].files[0] | "MENU " + .url + " " + .hashes.sha512'
   installer:
     needs: mod
     runs-on: windows-latest

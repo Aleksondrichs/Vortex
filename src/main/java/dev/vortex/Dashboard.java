@@ -13,7 +13,7 @@ import java.util.concurrent.*;
 import java.io.*;
 
 final class Dashboard extends Screen {
-    private static final String[] TABS={"Slots","Hands","Colors","HUD","PvP"};
+    private static final String[] TABS={"Slots","Hands","Colors","HUD","PvP","Style"};
     private int tab,x,y;
     private boolean off;
     private String status="";
@@ -62,9 +62,9 @@ final class Dashboard extends Screen {
     protected void init(){
         x=width/2-145;y=height/2-106;
         s=Vortex.p.current();
-        for(int i=0;i<5;i++){
+        for(int i=0;i<TABS.length;i++){
             int t=i;
-            btn(58*i,22,57,(tab==i?"• ":"")+TABS[i],()->{tab=t;status="";clearAndInit();});
+            btn(48*i,22,47,(tab==i?"• ":"")+TABS[i],()->{tab=t;status="";clearAndInit();});
         }
         switch(tab){
             case 0 -> profiles();
@@ -72,6 +72,7 @@ final class Dashboard extends Screen {
             case 2 -> colors();
             case 3 -> hud();
             case 4 -> pvp();
+            case 5 -> style();
         }
         if(tab==0&&client.getServer()!=null&&!client.getServer().isRemote())btn(0,191,113,"Host LAN world",()->client.setScreen(new net.minecraft.client.gui.screen.OpenToLanScreen(this)));
         btn(215,191,75,"Done",this::close);
@@ -128,6 +129,21 @@ final class Dashboard extends Screen {
         btn(0,169,290,"Move HUD   /   click or drag",()->client.setScreen(new HudMove(this)));
         number(6,"Line size",s.length,1,1,35,v->s.length=v.intValue());
     }
+    private void style(){
+        btn(0,47,145,"Accent RGB",()->{s.accent=0x42d8fa;changed();clearAndInit();});
+        hex(47,s.accent,v->s.accent=v);
+        btn(0,68,145,"Panel RGB",()->{s.panel=0x111926;changed();clearAndInit();});
+        hex(68,s.panel,v->s.panel=v);
+        number(3,"Panel opacity",s.opacityUI,5,0,100,v->s.opacityUI=v.intValue());
+        number(4,"HUD opacity",s.opacityHUD,5,0,100,v->s.opacityHUD=v.intValue());
+        btn(0,147,94,"Ocean",()->theme(0x42d8fa,0x111926));
+        btn(98,147,94,"Violet",()->theme(0xc08fff,0x21182e));
+        btn(196,147,94,"Emerald",()->theme(0x7effaf,0x0b201e));
+        btn(0,168,290,"Reset appearance",()->{s.opacityUI=94;s.opacityHUD=75;theme(0x42d8fa,0x111926);});
+    }
+    private void theme(int accent,int panel){
+        s.accent=accent;s.panel=panel;changed();clearAndInit();
+    }
     private void pvp(){
         toggle(0,46,"Armor HUD",s.armor,()->s.armor=!s.armor);
         btn(146,46,144,s.percent?"Precision: "+s.digits+" decimals":"Remaining / max",()->{
@@ -147,9 +163,9 @@ final class Dashboard extends Screen {
         number(6,"Warn below %",s.warn,5,5,50,v->s.warn=v.intValue());
     }
     public void render(DrawContext ctx,int mx,int my,float delta){
-        ctx.fill(x-8,y-5,x+298,y+215,0xf0111926);
-        ctx.fill(x-8,y-5,x+298,y-3,0xff42d8fa);
-        ctx.drawTextWithShadow(textRenderer,"VORTEX   /   "+textRenderer.trimToWidth(s.name,174),x,y+5,0xff85e5ff);
+        ctx.fill(x-8,y-5,x+298,y+215,(s.opacityUI*255/100<<24)|s.panel);
+        ctx.fill(x-8,y-5,x+298,y-3,0xff000000|s.accent);
+        ctx.drawTextWithShadow(textRenderer,"VORTEX   /   "+textRenderer.trimToWidth(s.name,174),x,y+5,0xff000000|s.accent);
         if(tab==4)label(ctx,181,"Dot and outline use the Colors tab reticle.");
         if(tab!=0||client.getServer()==null||client.getServer().isRemote())label(ctx,196,textRenderer.trimToWidth(Textures.busy?"Reloading resources...":status,208));
         super.render(ctx,mx,my,delta);

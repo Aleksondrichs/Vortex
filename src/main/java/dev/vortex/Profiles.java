@@ -18,6 +18,7 @@ final class Profiles {
         Map<String,String> textures=new TreeMap<>();
         boolean fps=true, coords=true, clicks=true, armor=true, reticle, damage, glint;
         boolean percent=true,tools,alert=true,keys,ping,sprint,timer,dot,outline;
+        int accent=0x42d8fa,panel=0x111926,opacityUI=94,opacityHUD=75;
         int digits=2, warn=15;
         int hudX=8,hudY=8, tint=0xff4242, opacity=30, shine=0xac70ff, strength=70;
         int cross=0x9cffef, gap=3, length=5;
