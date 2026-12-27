@@ -37,14 +37,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '9.2.1'
+      - run: python3 installer/verify-mods.py
       - name: Launch Minecraft under a virtual display
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           VORTEX_SMOKE: '1'
+          VORTEX_PERF_TEST: '1'
         run: |
           set -o pipefail
           timeout 240 xvfb-run -a gradle --no-daemon runClient | tee smoke.log
           grep -q VORTEX_READY smoke.log
+          grep -q 'sodium 0.8' smoke.log || grep -q 'sodium .*0.8' smoke.log
   installer:
     needs: mod
     runs-on: windows-latest

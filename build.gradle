@@ -12,3 +12,7 @@ dependencies {
 }
 java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
 test { useJUnitPlatform() }
+
+if (System.getenv('VORTEX_PERF_TEST') == '1') {
+    dependencies { modRuntimeOnly fileTree(dir: 'build/performance', include: '*.jar') }
+}
