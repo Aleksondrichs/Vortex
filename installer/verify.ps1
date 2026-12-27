@@ -3,7 +3,7 @@ $checks=Join-Path $env:RUNNER_TEMP 'LaunchChecks'
 New-Item -ItemType Directory -Path $checks | Out-Null
 Copy-Item installer/performance.lock $checks
 $csc=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $csc /nologo /target:exe /main:Vortex.LaunchChecks /platform:x64 /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$checks\Test.exe" installer/Vortex.cs installer/LaunchChecks.cs
+& $csc /nologo /target:exe /main:Vortex.LaunchChecks /platform:x64 /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$checks\Test.exe" "$PSScriptRoot\Vortex.cs" "$PSScriptRoot\LaunchChecks.cs"
 if ($LASTEXITCODE) {throw 'Regression tests did not compile'}
 & "$checks\Test.exe"
 if ($LASTEXITCODE) {throw 'Launcher fallback checks failed'}
