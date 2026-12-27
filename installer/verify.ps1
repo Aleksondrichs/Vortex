@@ -15,6 +15,15 @@ function Prepare-Vortex {
 }
 Install-Vortex
 Prepare-Vortex
+$clean = Get-Content "$dest\data\instances\Vanilla12111\mmc-pack.json" -Raw | ConvertFrom-Json
+if ($clean.components.Count -ne 1 -or $clean.components[0].uid -ne 'net.minecraft') { throw 'Vanilla instance must contain only Minecraft' }
+$check=Start-Process "$dest\VortexClient.exe" -ArgumentList '--check-performance' -PassThru -Wait
+if ($check.ExitCode) {
+    Get-Content "$dest\setup-error.txt" -ErrorAction Continue
+    throw 'Performance download or offline preset switching failed'
+}
+if (@(Get-ChildItem "$game\mods\vortex-managed-*.jar").Count -ne 11) {throw 'Expected all 11 packages'}
+Write-Host 'Verified all presets with offline cache and vanilla separation'
 $engine="$dest\engine\12.0.0\prismlauncher.exe"
 $proc=Start-Process $engine -ArgumentList '--version' -RedirectStandardOutput "$dest\version.txt" -PassThru
 if (!$proc.WaitForExit(30000) -or $proc.ExitCode) {throw 'Prism failed to start'}

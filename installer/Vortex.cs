@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.IO.Compression;
 using System.Diagnostics;
 using System.Drawing;
@@ -40,7 +41,7 @@ namespace Vortex {
                 string stage = Path.Combine(temp, "unpack");
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                 using (var web = new WebClient()) {
-                    web.Headers[HttpRequestHeader.UserAgent] = "VortexClient/0.2";
+                    web.Headers[HttpRequestHeader.UserAgent] = "VortexClient/0.3";
                     web.DownloadProgressChanged += (sender,e) => progress(e.ProgressPercentage);
                     await web.DownloadFileTaskAsync(new Uri(Download), zip);
                 }
@@ -65,6 +66,10 @@ namespace Vortex {
         }
         public static void Init() {
             Directory.CreateDirectory(Path.Combine(Game,"mods"));
+            var clean=Path.Combine(Data,@"instances\Vanilla12111");
+            Directory.CreateDirectory(Path.Combine(clean,"minecraft"));
+            if(!File.Exists(Path.Combine(clean,"instance.cfg"))) AtomicWrite(Path.Combine(clean,"instance.cfg"),
+                "[General]\r\nInstanceType=OneSix\r\nname=Vanilla 1.21.11\r\n");
             var config=Path.Combine(Data,"prismlauncher.cfg");
             if(!File.Exists(config)) AtomicWrite(config,
                 "[General]\r\nAutomaticJavaSwitch=true\r\nAutomaticJavaDownload=true\r\nUserAskedAboutAutomaticJavaDownload=true\r\nLanguage=en_US\r\n");
@@ -83,10 +88,10 @@ namespace Vortex {
             if(gib!=Memory()) AtomicWrite(Settings,pattern.Replace(cfg,"MaxMemAlloc="+(gib*1024)));
             if(name.Length>0) AtomicWrite(LastName,name);
         }
-        public static string Arguments(string mode,string name) {
+        public static string Arguments(string mode,string name,bool vanilla=false) {
             var args="-d \""+Data+"\"";
             if(mode=="settings") return args;
-            args+=" --launch Vortex";
+            args+=vanilla?" --launch Vanilla12111":" --launch Vortex";
             if(mode=="offline") {
                 if(!Regex.IsMatch(name,@"\A[A-Za-z0-9_]{1,16}\z"))
                     throw new ArgumentException("Enter your Minecraft name for offline play (1–16 characters).");
@@ -94,8 +99,8 @@ namespace Vortex {
             }
             return args;
         }
-        public static void Open(string mode,string name) {
-            var start=new ProcessStartInfo(Exe,Arguments(mode,name));
+        public static void Open(string mode,string name,bool vanilla=false) {
+            var start=new ProcessStartInfo(Exe,Arguments(mode,name,vanilla));
             start.WorkingDirectory=Engine;
             start.UseShellExecute=false;
             Process.Start(start);
@@ -110,6 +115,10 @@ namespace Vortex {
                         Prepare(delegate(int value){}).GetAwaiter().GetResult();
                         return File.Exists(Exe)?0:1;
                     }
+                    if(args.Length==1 && args[0]=="--check-performance"){
+                        foreach(var preset in new int[]{2,0,1,2}) Packs.Apply(preset,preset!=2,Console.WriteLine).GetAwaiter().GetResult();
+                        return 0;
+                    }
                     Application.EnableVisualStyles();
                     Application.SetCompatibleTextRenderingDefault(false);
                     Application.Run(new Home());
@@ -123,75 +132,310 @@ namespace Vortex {
         }
     }
 
+
+    internal static class Packs {
+        static readonly string Cache=Path.Combine(Runtime.Data,"performance");
+        static readonly string Mods=Path.Combine(Runtime.Game,"mods");
+        public static readonly string[][] List=File.ReadAllLines(Path.Combine(Runtime.Root,"performance.lock"))
+            .Where(s=>s.Length>0).Select(s=>s.Split('|')).ToArray();
+        static string Hash(string path){
+            using(var h=SHA512.Create())
+            using(var file=File.OpenRead(path))return BitConverter.ToString(h.ComputeHash(file)).Replace("-","").ToLowerInvariant();
+        }
+        public static int Count(int preset){return preset==0?0:preset==1?Math.Min(6,List.Length):List.Length;}
+        public static async Task Apply(int preset,bool offline,Action<string> progress){
+            Directory.CreateDirectory(Cache);
+            var active=new HashSet<string>();
+            int i=0;
+            foreach(var mod in List.Take(Count(preset))){
+                string name=mod[0],url=mod[1],digest=mod[2];
+                if(!Regex.IsMatch(name,"^[a-z0-9-]+$")||!url.StartsWith("https://cdn.modrinth.com/data/")||
+                   !Regex.IsMatch(digest,"^[0-9a-f]{128}$"))throw new InvalidDataException("Invalid package manifest");
+                string cache=Path.Combine(Cache,digest+".jar");
+                progress("Checking "+(++i)+" / "+Count(preset)+"    "+name);
+                if(!File.Exists(cache)||Hash(cache)!=digest){
+                    if(offline)throw new IOException("Missing "+name+". Select Base or download this preset online first.");
+                    string tmp=cache+"."+Guid.NewGuid().ToString("N")+".tmp";
+                    try{
+                        using(var web=new WebClient()){
+                            web.Headers[HttpRequestHeader.UserAgent]="Aleksondrichs/Vortex-Launcher/0.3";
+                            await web.DownloadFileTaskAsync(new Uri(url),tmp);
+                        }
+                        if(Hash(tmp)!=digest)throw new IOException("Verification failed: "+name);
+                        if(File.Exists(cache))File.Replace(tmp,cache,null);else File.Move(tmp,cache);
+                    }finally{if(File.Exists(tmp))File.Delete(tmp);}
+                }
+                active.Add(name);
+            }
+            // Only our own named, hash-matching JARs may be changed.
+            var changed=new List<Action>();
+            try{
+                foreach(var mod in List){
+                    string target=Path.Combine(Mods,"vortex-managed-"+mod[0]+".jar");
+                    string source=Path.Combine(Cache,mod[2]+".jar");
+                    if(File.Exists(target)){
+                        if(Hash(target)!=mod[2])throw new IOException("Resolve modified file: "+Path.GetFileName(target));
+                        if(!active.Contains(mod[0])){
+                            if(!File.Exists(source))File.Copy(target,source);
+                            if(Hash(source)!=mod[2])throw new IOException("Invalid cache for "+mod[0]);
+                            File.Delete(target);changed.Add(()=>File.Copy(source,target));
+                        }
+                    }else if(active.Contains(mod[0])){
+                        File.Copy(source,target);changed.Add(()=>File.Delete(target));
+                    }
+                }
+            }catch{
+                changed.Reverse();
+                foreach(var revert in changed)revert();
+                throw;
+            }
+        }
+    }
+
+    internal static class Skyline {
+        static void Box(Graphics g,int color,int x,int y,int w,int h){
+            using(var b=new SolidBrush(Color.FromArgb(255,Color.FromArgb(color))))g.FillRectangle(b,x,y,w,h);
+        }
+        static void Pine(Graphics g,int x,int y,int size,int shadow,int light){
+            Box(g,shadow,x-size,y-size*9,size*2,size*10);
+            for(int i=0;i<9;i++){
+                int r=1+(i%3)+i/3;
+                Box(g,shadow,x-r*size,y-(11-i)*size,2*r*size,size);
+                Box(g,light,x+(r-1)*size,y-(11-i)*size,size,size);
+            }
+        }
+        static void Island(Graphics g,Random r,int x,int y,int n,int unit){
+            for(int col=-n;col<=n;col++){
+                int depth=(n-Math.Abs(col))*2/3+r.Next(1,5);
+                int rise=(int)(Math.Sin(col*.56)*1.8);
+                for(int row=0;row<depth;row++){
+                    int[] tones={0x172044,0x24355b,0x162542,0x30446e,0x1d2c53};
+                    int c=row==0 ? (col%3==0?0x45f0d7:0x24bba8) :row==1?0x146378:tones[r.Next(tones.Length)];
+                    if(row>depth-3 && row>2)c=0x141d3a;
+                    Box(g,c,x+col*unit,y+(row+rise)*unit,unit,unit);
+                }
+            }
+        }
+        public static Bitmap Make(){
+            var bmp=new Bitmap(920,318);
+            using(var g=Graphics.FromImage(bmp)){
+                var random=new Random(31);
+                using(var sky=new LinearGradientBrush(new Rectangle(0,0,920,318),Color.FromArgb(18,30,81),Color.FromArgb(92,208,235),90f))g.FillRectangle(sky,0,0,920,318);
+                for(int i=0;i<165;i++){
+                    int x=random.Next(900),y=random.Next(155),r=random.Next(1,4);
+                    Box(g,0x9fe5fa,x,y,r,r);
+                    if(i%18==0){Box(g,0xfffcf5,x-3,y,8,2);Box(g,0xfffcf5,x,y-3,2,8);}
+                }
+                for(int i=0;i<5;i++)using(var glow=new SolidBrush(Color.FromArgb(19,116,237,255))){
+                    int d=102+i*24;g.FillEllipse(glow,409-d/2,112-d/2,d,d);}
+                for(int y=-11;y<=11;y++){
+                    int width=(int)Math.Sqrt(132-y*y)*4;
+                    Box(g,y<6?0xfff8d7:0xffe6c6,409-width,112+y*4,width*2,4);
+                }
+                for(int i=0;i<22;i++){
+                    int x=random.Next(580),y=random.Next(70,174);
+                    using(var fog=new SolidBrush(Color.FromArgb(55,195,222,255)))g.FillRectangle(fog,x,y,random.Next(24,128),4);
+                }
+                for(int layer=0;layer<3;layer++){
+                    int tone=new[]{0x497baa,0x375983,0x293f6b}[layer];
+                    for(int i=0;i<117;i++){
+                        int h=(int)(158+layer*33+29*Math.Sin(i*.154+layer*6.8)+15*Math.Cos(i*.34+layer)+random.Next(5));
+                        h=h/8*8;
+                        Box(g,tone,i*8,h,8,320-h);
+                    }
+                }
+                Island(g,random,521,130,13,4);
+                Pine(g,509,128,4,0x162f52,0x1b747c);
+                Pine(g,543,124,3,0x182c51,0x246e81);
+                Island(g,random,359,209,18,6);
+                for(int i=0;i<5;i++)Box(g,i%2==0?0x3aaecf:0x70def4,387+i*4,210+i%2*4,4,120);
+                Pine(g,308,216,6,0x102541,0x197281);
+                Pine(g,441,208,4,0x0f3149,0x158685);
+                // Stepped gate, luminous opening and hanging lanterns
+                Box(g,0x0a1630,344,133,44,74);
+                Box(g,0x1fd3e5,350,140,32,67);
+                Box(g,0x217aa7,354,144,24,63);
+                for(int i=0;i<6;i++)Box(g,0x394765,337,137+i*12,8,10);
+                Box(g,0x16253f,331,125,70,10);
+                Box(g,0x49e5e9,331,122,70,3);
+                for(int i=0;i<4;i++)Box(g,0x192645,340+i*5,117-i*5,52-i*10,5);
+                for(int i=0;i<2;i++){int x=332+i*62;Box(g,0x22334b,x,135,2,15);Box(g,0xffb459,x-2,149,7,10);Box(g,0xffef99,x,150,3,8);}
+                for(int i=0;i<8;i++)Pine(g,random.Next(244),random.Next(268,325),random.Next(6,14),0x111e38,0x264470);
+                using(var fade=new LinearGradientBrush(new Rectangle(0,0,360,318),Color.FromArgb(217,7,15,37),Color.FromArgb(0,7,15,37),0f))g.FillRectangle(fade,0,0,360,318);
+                using(var fade=new LinearGradientBrush(new Rectangle(0,230,920,90),Color.FromArgb(0,8,16,32),Color.FromArgb(222,8,16,32),90f))g.FillRectangle(fade,0,230,920,90);
+            }
+            return bmp;
+        }
+    }
+
     sealed class Home : Form {
-        readonly Color white=Color.FromArgb(245,243,255), hint=Color.FromArgb(180,177,204);
+        static readonly Color bg=Color.FromArgb(11,16,27),panel=Color.FromArgb(23,33,51),
+            muted=Color.FromArgb(36,51,74),accent=Color.FromArgb(82,226,229),ink=Color.FromArgb(8,29,44),
+            white=Color.FromArgb(240,247,255),hint=Color.FromArgb(162,185,211);
+        readonly Bitmap art=Skyline.Make();
+        readonly string file=Path.Combine(Runtime.Data,"launcher-options.txt");
+        int page,profile,preset=1;
+        bool busy,minimize=true;
         Label status;
         TextBox name;
         NumericUpDown memory;
-        bool busy;
-        Button play, offline, settings;
+        string player="",message="";
+        int ram;
+        readonly string[] presets={"Base","Balanced","Performance"};
+        readonly string[] profiles={"Vortex   •   Fabric","Vanilla   •   No mods"};
+        static Color Mix(Color c,int n){return Color.FromArgb(Math.Min(255,c.R+n),Math.Min(255,c.G+n),Math.Min(255,c.B+n));}
         Label Caption(string text,int x,int y,int w,int h,float size,Color color, bool bold=false) {
-            var l=new Label{Text=text,Location=new Point(x,y),Size=new Size(w,h),Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),ForeColor=color,BackColor=Color.Transparent};
+            var l=new Label{Text=text,Location=new Point(x,y),Size=new Size(w,h),Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),ForeColor=color,BackColor=Color.Transparent,UseMnemonic=false};
             Controls.Add(l); return l;
         }
-        Button ActionButton(string text,int x,int y,int w,int h,Color bg,Action action) {
-            var b=new Button{Text=text,Location=new Point(x,y),Size=new Size(w,h),FlatStyle=FlatStyle.Flat,BackColor=bg,ForeColor=white,Font=new Font("Segoe UI",10,FontStyle.Bold),Cursor=Cursors.Hand};
-            b.FlatAppearance.BorderSize=0;
-            b.Click+=(sender,e)=>{try {action();}catch(Exception ex){status.Text=ex.Message;}};
+        Button ButtonAt(string text,int x,int y,int w,int h,Color color,Action action) {
+            var b=new Button{Text=text,Location=new Point(x,y),Size=new Size(w,h),FlatStyle=FlatStyle.Flat,BackColor=color,ForeColor=color==accent?ink:white,Font=new Font("Segoe UI",10,FontStyle.Bold),Cursor=Cursors.Hand,UseVisualStyleBackColor=false};
+            b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Mix(color,18);
+            b.Click+=(sender,e)=>{if(busy)return;try{action();}catch(Exception ex){Note(ex.Message);}};
             Controls.Add(b);return b;
+        }
+        void Note(string value){message=value;status.Text=value;}
+        static void Rect(Graphics g,Color c,int x,int y,int w,int h){
+            using(var b=new SolidBrush(c))g.FillRectangle(b,x,y,w,h);
         }
         protected override void OnPaint(PaintEventArgs e) {
             var g=e.Graphics;
-            g.SmoothingMode=SmoothingMode.AntiAlias;
-            using(var brush=new LinearGradientBrush(new Rectangle(0,0,760,190),Color.FromArgb(38,28,76),Color.FromArgb(77,42,158),15f))
-                g.FillRectangle(brush,0,0,760,190);
-            for(int i=0;i<17;i++) using(var pen=new Pen(Color.FromArgb(30+i*5,210,177,255),2)) {
-                int dx=i*7;
-                g.DrawLines(pen,new[]{new Point(394+dx,-6),new Point(522+dx,166-i*3),new Point(661+dx,-6)});
+            Rect(g,panel,0,0,980,66);
+            Rect(g,accent,274+page*120,63,106,3);
+            using(var pen=new Pen(accent,5))g.DrawLines(pen,new[]{new Point(31,21),new Point(44,45),new Point(58,21)});
+            Rect(g,Color.White,42,21,6,6);
+            if(page==0){
+                g.DrawImageUnscaled(art,30,88);
+                Rect(g,Color.FromArgb(240,15,24,44),634,104,300,286);
+                for(int i=0;i<3;i++){
+                    int x=30+i*312;
+                    Rect(g,panel,x,426,296,133);
+                    Rect(g,new[]{accent,Color.FromArgb(134,157,255),Color.FromArgb(247,181,110)}[i],x,426,296,3);
+                }
+            }else{
+                Rect(g,panel,30,157,920,402);
+                Rect(g,muted,487,185,1,345);
+            }
+            Rect(g,muted,30,581,920,1);
+        }
+        void Folder(string path){
+            Directory.CreateDirectory(path);
+            Process.Start("explorer.exe","\""+path+"\"");
+        }
+        void Save(){
+            if(memory!=null&&!memory.IsDisposed)ram=(int)memory.Value;
+            if(name!=null&&!name.IsDisposed)player=name.Text.Trim();
+            Runtime.Save(ram,player);
+            Runtime.AtomicWrite(file,profile+"\n"+preset+"\n"+(minimize?"1":"0"));
+        }
+        void Render(int next) {
+            SuspendLayout();
+            while(Controls.Count>0)Controls[0].Dispose();
+            name=null;memory=null;page=next;
+            Caption("VORTEX",69,18,170,34,16,white,true);
+            string[] tabs={"Play","Options","Performance"};
+            for(int i=0;i<3;i++){
+                int dest=i;
+                ButtonAt(tabs[i],274+i*120,10,106,44,i==page?muted:panel,()=>{Save();Render(dest);});
+            }
+            ButtonAt("Accounts  ↗",807,14,143,37,muted,()=>Launch("settings"));
+            status=Caption(message,28,596,790,42,10,hint);
+            Caption("VORTEX   0.3",838,596,121,26,10,accent,true);
+            if(page==0)PlayPage();else if(page==1)Options();else Performance();
+            ResumeLayout();Invalidate(true);
+        }
+        void PlayPage(){
+            Caption("JAVA EDITION    /    1.21.11",56,133,298,25,11,accent,true);
+            Caption("VORTEX",49,160,287,85,40,white,true);
+            Caption(profile==0?"Your client. Your loadout.":"Original Minecraft.",56,245,250,42,12,white);
+            ButtonAt("Open game folder   ↗",56,337,196,40,muted,()=>Folder(profile==0?Runtime.Game:Path.Combine(Runtime.Data,@"instances\Vanilla12111\minecraft")));
+            Caption("LAUNCH SETTINGS",655,121,255,24,11,white,true);
+            Caption("Instance",655,165,83,23,10,hint);
+            ButtonAt(profiles[profile]+"  ›",740,156,174,36,muted,()=>{profile=1-profile;Save();Render(0);});
+            Caption("Preset",655,208,83,23,10,hint);
+            ButtonAt(profile==1?"Vanilla":presets[preset]+"  ›",740,199,174,36,muted,()=>{if(profile==1){Note("Vanilla uses no mods.");return;}preset=(preset+1)%3;Save();Render(0);});
+            Caption(profile==1?"Separate worlds   /   No Fabric":ram+" GB RAM    /    "+Packs.Count(preset)+" extra packages",656,248,255,28,10,hint);
+            ButtonAt("▶    PLAY ONLINE",655,278,259,46,accent,()=>Launch("online"));
+            ButtonAt("Play offline",655,331,259,39,muted,()=>Launch("offline"));
+            string[] titles={"Performance","Item textures","Launcher options"};
+            string[] descriptions={Packs.List.Length+" optional packages","Options → Item PNGs in game","Memory, offline name and more"};
+            string[] calls={"Choose a preset  →","Open texture folders  ↗","Edit preferences  →"};
+            for(int i=0;i<3;i++){
+                int x=46+i*312,n=i;
+                Caption(titles[i],x,443,258,28,13,white,true);
+                Caption(descriptions[i],x,474,266,25,10,hint);
+                ButtonAt(calls[i],x,506,264,36,muted,()=>{if(n==1)Folder(Path.Combine(Runtime.Game,@"config\vortex\items"));else Render(n==0?2:1);});
             }
         }
-        public Home() {
-            Text="Vortex Client";
-            ClientSize=new Size(760,482); FormBorderStyle=FormBorderStyle.FixedSingle;
-            MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
-            DoubleBuffered=true;BackColor=Color.FromArgb(19,18,29);
-            Font=new Font("Segoe UI",10);
-            Caption("MINECRAFT   /   JAVA EDITION",32,30,360,22,10,hint,true);
-            Caption("VORTEX",27,49,360,76,42,white,true);
-            Caption("1.21.11     •     Fabric 0.18.6     •     Windows x64",34,135,380,28,11,white);
-            var muted=Color.FromArgb(51,47,70);
-            Caption("PLAY",32,214,180,22,10,hint,true);
-            Caption("OFFLINE PLAYER NAME",348,214,230,22,10,hint,true);
-            Caption("RAM  /  GB",596,214,134,22,10,hint,true);
-            name=new TextBox{MaxLength=16,Location=new Point(350,248),Width=215,BackColor=muted,ForeColor=white,Font=new Font("Segoe UI",14),BorderStyle=BorderStyle.FixedSingle};
-            if(File.Exists(Runtime.LastName)) name.Text=File.ReadAllText(Runtime.LastName);
+        void Options(){
+            Caption("Launcher options",30,90,620,49,22,white,true);
+            Caption("OFFLINE PLAYER NAME",55,189,382,24,10,accent,true);
+            name=new TextBox{MaxLength=16,Location=new Point(58,221),Width=386,BackColor=muted,ForeColor=white,Font=new Font("Segoe UI",14),BorderStyle=BorderStyle.FixedSingle,Text=player};
             Controls.Add(name);
-            memory=new NumericUpDown{Minimum=2,Maximum=16,Value=Runtime.Memory(),Location=new Point(598,248),Width=125,BackColor=muted,ForeColor=white,Font=new Font("Segoe UI",14)};
+            Caption("Enter your Minecraft name after your first online launch.",55,262,407,48,10,hint);
+            Caption("VORTEX MEMORY   /   GB",55,329,386,24,10,accent,true);
+            memory=new NumericUpDown{Minimum=2,Maximum=16,Value=ram,Location=new Point(58,362),Width=130,BackColor=muted,ForeColor=white,Font=new Font("Segoe UI",14)};
             Controls.Add(memory);
-            play=ActionButton("Play online",35,244,275,50,Color.FromArgb(108,64,222),()=>Launch("online"));
-            offline=ActionButton("Play offline",35,305,275,47,muted,()=>Launch("offline"));
-            settings=ActionButton("Accounts & settings",350,305,214,47,muted,()=>Launch("settings"));
-            ActionButton("Game files",597,305,126,47,muted,()=>Process.Start("explorer.exe","\""+Runtime.Game+"\""));
-            status=Caption(File.Exists(Runtime.Exe)?"Ready. Use Play online for the first game download.":"First launch downloads portable Prism for account and game services. Click Play online to begin.",32,378,694,55,11,white);
-            Caption("VORTEX   /   0.2      •      Launch engine: Prism Launcher 12.0.0",32,446,680,24,9,hint);
+            Caption("3–4 GB is a good starting point.",55,406,400,38,10,hint);
+            ButtonAt("Save and return",58,482,386,45,accent,()=>{Save();message="Preferences saved.";Render(0);});
+            Caption("BEHAVIOR & STORAGE",520,189,400,25,10,accent,true);
+            ButtonAt("Minimize on play     "+(minimize?"ON":"OFF"),522,221,390,40,muted,()=>{minimize=!minimize;Save();Render(1);});
+            ButtonAt("Game logs   ↗",522,287,390,40,muted,()=>Folder(Path.Combine(Runtime.Game,"logs")));
+            ButtonAt("Vortex profiles   ↗",522,338,390,40,muted,()=>Folder(Path.Combine(Runtime.Game,@"config\vortex")));
+            ButtonAt("Prism settings & accounts   ↗",522,389,390,40,muted,()=>Launch("settings"));
+            Caption("Sign-in and game downloads use portable Prism 12.0.0. Vortex updates keep your existing profile.",520,471,392,70,10,hint);
+        }
+        void Performance(){
+            Caption("Performance presets",30,90,650,49,22,white,true);
+            for(int i=0;i<3;i++){
+                int p=i;
+                ButtonAt(presets[i]+"    /    "+Packs.Count(i)+" extra packages",56,189+i*68,397,48,i==preset?accent:muted,()=>{profile=0;preset=p;Save();Render(2);});
+            }
+            Caption("Play online installs the selected preset from Modrinth. Offline play uses only cached files. Base removes Vortex-managed extras on launch. Restart the game to change presets.",55,401,395,102,10,hint);
+            ButtonAt("Back to Play",56,505,397,36,muted,()=>Render(0));
+            Caption("INCLUDED WITH "+presets[preset].ToUpperInvariant(),516,182,397,26,10,accent,true);
+            string[] details={"Sodium   /   terrain renderer","Lithium   /   game logic","FerriteCore   /   memory","ImmediatelyFast   /   UI and rendering","EntityCulling   /   hidden geometry","Dynamic FPS   /   background load","BadOptimizations   /   client overhead","Cloth Config   /   settings library","More Culling   /   block faces","FastQuit   /   world saving","ThreadTweak   /   worker scheduling"};
+            for(int i=0;i<Packs.Count(preset);i++)Caption(details[i],517,215+i*28,415,26,10,white);
+            if(preset==0)Caption("Vortex and Fabric API. Choose the Vanilla instance on Play for servers that require unmodified Minecraft.",517,224,370,116,11,hint);
+        }
+        public Home() {
+            Text="Vortex Client   /   Minecraft 1.21.11";
+            ClientSize=new Size(980,644); FormBorderStyle=FormBorderStyle.FixedSingle;
+            MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+            DoubleBuffered=true;BackColor=bg;
+            Font=new Font("Segoe UI",10);
+            ram=Runtime.Memory();
+            if(File.Exists(Runtime.LastName))player=File.ReadAllText(Runtime.LastName);
+            if(File.Exists(file)){
+                var values=File.ReadAllLines(file);
+                if(values.Length>=3){
+                    profile=values[0]=="1"?1:0;
+                    preset=values[1]=="0"?0:values[1]=="2"?2:1;
+                    minimize=values[2]=="1";
+                }
+            }
+            message="First launch requires internet. Choose Vanilla if the server forbids mods.";
+            Render(0);
             FormClosing+=(sender,e)=>{if(busy && e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
+            FormClosed+=(sender,e)=>art.Dispose();
         }
         async void Launch(string mode) {
             if(busy)return;
             busy=true;
-            play.Enabled=offline.Enabled=settings.Enabled=false;
             try {
-                string player=name.Text.Trim();
-                Runtime.Arguments(mode,player);
+                Save();
+                if(mode=="offline" && String.IsNullOrEmpty(player)){message="Enter your offline name, save, then select Play offline.";Render(1);return;}
+                Runtime.Arguments(mode,player,profile==1);
                 if(mode=="offline" && (!File.Exists(Runtime.Exe)||!Directory.Exists(Path.Combine(Runtime.Data,"libraries"))))
                     throw new InvalidOperationException("Run Play online once to install the game and verify your account.");
-                Runtime.Save((int)memory.Value,player);
-                status.Text="Preparing your launcher...";
-                await Runtime.Prepare(n=>status.Text=n<0?"Verifying and unpacking Prism...":"Downloading Prism   "+n+"%");
-                Runtime.Open(mode,player);
-                status.Text="Launch requested. Complete any sign-in or download prompts in Prism.";
-            } catch(Exception ex){status.Text=ex.Message;}
-            finally {busy=false;play.Enabled=offline.Enabled=settings.Enabled=true;}
+                Note("Preparing your launcher...");
+                await Runtime.Prepare(n=>Note(n<0?"Verifying and unpacking Prism...":"Downloading Prism   "+n+"%"));
+                if(mode!="settings" && profile==0)await Packs.Apply(preset,mode=="offline",Note);
+                Runtime.Open(mode,player,profile==1);
+                Note("Launch requested. Complete any sign-in or download prompts in Prism.");
+                if(minimize && mode!="settings")WindowState=FormWindowState.Minimized;
+            } catch(Exception ex){Note(ex.Message);}
+            finally {busy=false;}
         }
     }
 }

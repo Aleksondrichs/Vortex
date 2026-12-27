@@ -1,7 +1,7 @@
 [Setup]
 AppId=VortexStandalone12111
 AppName=Vortex Client
-AppVersion=0.2.0
+AppVersion=0.3.0
 DefaultDirName={localappdata}\VortexClient
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -23,6 +23,8 @@ Source: "..\build\libs\VortexClient-1.21.11.jar"; DestDir: "{app}\data\instances
 Source: "..\build\setup\fabric-api.jar"; DestDir: "{app}\data\instances\Vortex\minecraft\mods"; Flags: ignoreversion
 Source: "mmc-pack.json"; DestDir: "{app}\data\instances\Vortex"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_LICENSES.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "performance.lock"; DestDir: "{app}"; Flags: ignoreversion
+Source: "vanilla.json"; DestDir: "{app}\data\instances\Vanilla12111"; DestName: "mmc-pack.json"; Flags: ignoreversion
 [Icons]
 Name: "{userprograms}\Vortex Client"; Filename: "{app}\VortexClient.exe"
 Name: "{userdesktop}\Vortex Client"; Filename: "{app}\VortexClient.exe"
