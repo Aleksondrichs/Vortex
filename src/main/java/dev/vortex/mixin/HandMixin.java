@@ -1,4 +1,5 @@
-package dev.vortex;
+package dev.vortex.mixin;
+import dev.vortex.Vortex;
 
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.network.AbstractClientPlayerEntity;

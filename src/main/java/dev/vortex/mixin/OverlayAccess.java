@@ -1,4 +1,5 @@
-package dev.vortex;
+package dev.vortex.mixin;
+import dev.vortex.Vortex;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import org.spongepowered.asm.mixin.Mixin;

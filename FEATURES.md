@@ -1,5 +1,9 @@
 # Vortex feature tracker
 
+[Current milestones](ROADMAP.md) · [Install and controls](INSTALL.md)
+
+`[x]` verified at build or test level · `[~]` partial · `[ ]` pending · `[!]` blocked. The following is the original project brief. Exclusions remain exclusions.
+
 I want you to develop a fully functional, production-quality Minecraft Java Edition client called Vortex Client.
 
 Build the actual software, including the launcher, installer, Minecraft modifications, configuration system, and multiplayer features.
@@ -17,10 +21,10 @@ Secondary operating system: Linux x64
 
 Technology preferences:
 
-- [ ] Java 21 where supported by the target Minecraft version
-- [ ] Fabric Loader
-- [ ] Fabric API
-- [ ] Fabric Loom
+- [x] Java 21 where supported by the target Minecraft version
+- [x] Fabric Loader
+- [x] Fabric API
+- [x] Fabric Loom
 - [ ] Gradle wrapper
 - [ ] Mixins for client modifications
 - [ ] Rust and Tauri for the launcher
@@ -28,7 +32,7 @@ Technology preferences:
 - [ ] Native Minecraft rendering for in-game interfaces
 - [ ] Local JSON configuration files
 - [ ] SQLite where appropriate
-- [ ] GitHub Actions for automated builds
+- [x] GitHub Actions for automated builds
 
 Verify all dependencies against Minecraft 1.21.11 before implementing them.
 
@@ -264,16 +268,16 @@ Each slot must independently save every applicable client setting, including:
 - [ ] Enabled mods
 - [ ] Disabled mods
 - [ ] Individual mod settings
-- [ ] HUD positions
+- [~] HUD positions
 - [ ] HUD sizes
 - [ ] HUD colors
 - [ ] Keybinds
-- [ ] Hand positions
-- [ ] Item sizes
-- [ ] Item textures
-- [ ] Enchantment glints
-- [ ] Damage colors
-- [ ] Crosshairs
+- [~] Hand positions
+- [~] Item sizes
+- [~] Item textures
+- [~] Enchantment glints
+- [~] Damage colors
+- [~] Crosshairs
 - [ ] Animations
 - [ ] Camera settings
 - [ ] FOV
@@ -293,7 +297,7 @@ Account credentials, friends, installed files, worlds and installation paths mus
 Functionality:
 
 - [ ] Instant profile switching
-- [ ] Rename profiles
+- [~] Rename profiles
 - [ ] Profile icons
 - [ ] Custom profile colors
 - [ ] Duplicate profile into another slot
@@ -301,7 +305,7 @@ Functionality:
 - [ ] Reset individual profiles
 - [ ] Import profiles
 - [ ] Export profiles
-- [ ] Automatic saving
+- [~] Automatic saving
 - [ ] Manual saving
 - [ ] Undo recent profile changes
 - [ ] Backup before overwriting
@@ -310,7 +314,7 @@ Functionality:
 - [ ] Automatic profile selection per server
 - [ ] Optional automatic selection per world
 - [ ] Active profile notification
-- [ ] Remember last selected profile
+- [~] Remember last selected profile
 
 Use atomic file writes and backup recovery.
 
@@ -332,18 +336,18 @@ For each hand implement:
 
 POSITION
 
-- [ ] X position
-- [ ] Y position
-- [ ] Z position
+- [~] X position
+- [~] Y position
+- [~] Z position
 - [ ] Horizontal offset
 - [ ] Vertical offset
 - [ ] Distance from camera
 
 ROTATION
 
-- [ ] Pitch
-- [ ] Yaw
-- [ ] Roll
+- [~] Pitch
+- [~] Yaw
+- [~] Roll
 - [ ] Rotation pivot
 
 SCALE
@@ -428,9 +432,9 @@ Support:
 
 - [ ] Global defaults
 - [ ] Item category overrides
-- [ ] Individual item overrides
-- [ ] Main-hand overrides
-- [ ] Offhand overrides
+- [x] Individual item overrides
+- [~] Main-hand overrides
+- [~] Offhand overrides
 - [ ] Copy settings between items
 - [ ] Reset individual transformations
 - [ ] Numeric input fields
@@ -468,7 +472,7 @@ Example workflow:
 Features:
 
 - [ ] Native file picker
-- [ ] Drag and drop PNG files
+- [~] Drag and drop PNG files
 - [ ] Clipboard image import
 - [ ] Searchable item registry
 - [ ] Inventory item selector
@@ -477,12 +481,12 @@ Features:
 - [ ] Favorite custom textures
 - [ ] Before and after preview
 - [ ] Undo and redo
-- [ ] Reset texture
+- [~] Reset texture
 - [ ] Restore vanilla texture
 - [ ] Duplicate texture mappings
 - [ ] Import multiple textures
 - [ ] Export custom textures
-- [ ] Export as a valid Minecraft resource pack
+- [~] Export as a valid Minecraft resource pack
 - [ ] Import existing resource packs
 - [ ] Preview textures from installed packs
 
@@ -566,7 +570,7 @@ Create an advanced Hit Color mod.
 
 Settings:
 
-- [ ] Custom RGB damage color
+- [~] Custom RGB damage color
 - [ ] Hex input
 - [ ] Alpha/transparency
 - [ ] Damage flash intensity
@@ -615,7 +619,7 @@ Create an advanced Glint Editor.
 Settings:
 
 - [ ] Enable/disable glint rendering
-- [ ] Glint color
+- [~] Glint color
 - [ ] Secondary glint color
 - [ ] Opacity
 - [ ] Brightness
@@ -624,7 +628,7 @@ Settings:
 - [ ] Animation direction
 - [ ] Animation angle
 - [ ] Texture scale
-- [ ] Glint strength
+- [~] Glint strength
 - [ ] Blending
 - [ ] Gradient glint
 - [ ] Rainbow glint
@@ -638,7 +642,7 @@ Independent customization for:
 
 - [ ] Swords
 - [ ] Tools
-- [ ] Armor
+- [~] Armor
 - [ ] Shields
 - [ ] Bows
 - [ ] Crossbows
@@ -654,7 +658,7 @@ Independent glint visibility for:
 - [ ] Third person
 - [ ] Inventory
 - [ ] Dropped items
-- [ ] Armor
+- [~] Armor
 - [ ] Other players
 
 Include live previews and per-profile saving.
@@ -714,7 +718,7 @@ Implement working versions of:
 - [ ] Attack Cooldown
 - [ ] Attack Indicator
 - [ ] Crit particle customization
-- [ ] Hit Color
+- [~] Hit Color
 - [ ] Hurt Cam
 - [ ] Kill Sounds
 - [ ] Hit Sounds
@@ -722,7 +726,7 @@ Implement working versions of:
 - [ ] Low Health Warning
 - [ ] Damage Tint
 - [ ] Damage feedback
-- [ ] Armor Status
+- [~] Armor Status
 - [ ] Durability Warnings
 - [ ] Item Counter
 - [ ] Potion Counter
@@ -835,7 +839,7 @@ Create a fully interactive HUD editor.
 
 Features:
 
-- [ ] Drag and drop
+- [~] Drag and drop
 - [ ] Resize from corners
 - [ ] Multi-selection
 - [ ] Alignment guides
@@ -879,15 +883,15 @@ Each HUD element should support:
 
 HUD modules:
 
-- [ ] FPS
+- [~] FPS
 - [ ] Frame time
 - [ ] Frame time graph
 - [ ] Ping
 - [ ] Ping graph
-- [ ] CPS
+- [~] CPS
 - [ ] Keystrokes
 - [ ] Mouse tracker
-- [ ] Coordinates
+- [~] Coordinates
 - [ ] Direction
 - [ ] Biome
 - [ ] Dimension
@@ -905,7 +909,7 @@ HUD modules:
 - [ ] CPU usage where supported
 - [ ] GPU usage where supported
 - [ ] GPU temperature where supported
-- [ ] Armor
+- [~] Armor
 - [ ] Inventory
 - [ ] Held item
 - [ ] Item durability
@@ -1071,7 +1075,7 @@ Features:
 - [ ] Friend requests
 - [ ] Accept requests
 - [ ] Decline requests
-- [ ] Rename friends locally
+- [~] Rename friends locally
 - [ ] Favorite friends
 - [ ] Friend notes
 - [ ] Profile pictures using Minecraft skins
@@ -1080,7 +1084,7 @@ Features:
 - [ ] Busy status
 - [ ] Invisible status
 - [ ] Current server sharing with permission
-- [ ] Join friend
+- [~] Join friend
 - [ ] Invite friend
 - [ ] Direct messages
 - [ ] Chat history stored locally
@@ -1118,8 +1122,8 @@ Add a Host World button to the singleplayer pause menu.
 Features:
 
 - [ ] Open integrated Minecraft world to invited friends
-- [ ] Local LAN hosting
-- [ ] Direct connection IP and port
+- [~] Local LAN hosting
+- [~] Direct connection IP and port
 - [ ] Copy invitation
 - [ ] Friend whitelist
 - [ ] Kick players
@@ -1383,7 +1387,7 @@ Separate systems for:
 - [ ] Event handling
 - [ ] Rendering
 - [ ] Configuration
-- [ ] Profile management
+- [~] Profile management
 - [ ] Texture management
 - [ ] Networking
 - [ ] Authentication
@@ -1400,18 +1404,18 @@ Use a modular architecture that allows future Minecraft versions to be supported
 
 Create automated tests for:
 
-- [ ] Configuration saving
-- [ ] Configuration recovery
-- [ ] All five independent profiles
-- [ ] Profile switching
-- [ ] Profile renaming
+- [x] Configuration saving
+- [x] Configuration recovery
+- [x] All five independent profiles
+- [x] Profile switching
+- [x] Profile renaming
 - [ ] Profile duplication
-- [ ] Texture importing
-- [ ] Invalid texture handling
-- [ ] Texture persistence
+- [x] Texture importing
+- [x] Invalid texture handling
+- [x] Texture persistence
 - [ ] Resource reloads
-- [ ] Individual item overrides
-- [ ] Main-hand/offhand separation
+- [x] Individual item overrides
+- [x] Main-hand/offhand separation
 - [ ] HUD position persistence
 - [ ] Keybind conflict detection
 - [ ] Friend pairing
@@ -1433,10 +1437,10 @@ Manually test where the execution environment permits:
 - [ ] Change entity damage color
 - [ ] Change enchantment glint
 - [ ] Import a custom sword texture
-- [ ] Switch profiles
+- [~] Switch profiles
 - [ ] Confirm previous settings return
 - [ ] Verify settings after restarting
-- [ ] Host a LAN world
+- [~] Host a LAN world
 - [ ] Connect a second client
 - [ ] Check for rendering errors
 - [ ] Test performance
@@ -1452,11 +1456,11 @@ MILESTONE 1
 - [ ] Repository setup
 - [ ] Minecraft 1.21.11 Fabric project
 - [ ] Working in-game mod menu
-- [ ] Module framework
-- [ ] Configuration saving
-- [ ] Five independent profiles
-- [ ] Basic HUD editor
-- [ ] First successful Minecraft launch
+- [~] Module framework
+- [x] Configuration saving
+- [~] Five independent profiles
+- [~] Basic HUD editor
+- [~] First successful Minecraft launch
 
 MILESTONE 2
 
@@ -1470,11 +1474,11 @@ MILESTONE 2
 
 MILESTONE 3
 
-- [ ] Texture Studio
-- [ ] PNG importing
-- [ ] Runtime texture replacement
+- [~] Texture Studio
+- [~] PNG importing
+- [~] Runtime texture replacement
 - [ ] Pixel editor
-- [ ] Per-profile texture storage
+- [~] Per-profile texture storage
 
 MILESTONE 4
 

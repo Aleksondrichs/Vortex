@@ -55,6 +55,18 @@ jobs:
           name: Vortex-Fabric
       - shell: pwsh
         run: ./package-installer.ps1
+      - name: Check Windows install and removal in disposable directory
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP "VortexTest"
+          New-Item -ItemType Directory -Force "$dest/mods" | Out-Null
+          Set-Content "$dest/mods/keep.txt" 'untouched'
+          $process = Start-Process ./dist/VortexClient-Setup.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dest`"" -PassThru -Wait
+          if ($process.ExitCode) { throw "Setup failed $($process.ExitCode)" }
+          $jar = "VortexClient-1.21.11.jar"
+          if ((Get-FileHash "$dest/mods/$jar").Hash -ne (Get-FileHash "build/libs/$jar").Hash) { throw 'Installed file mismatch' }
+          $remove = Start-Process "$dest/vortex-uninstall/unins000.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -PassThru -Wait
+          if ($remove.ExitCode -or (Test-Path "$dest/mods/$jar") -or ((Get-Content "$dest/mods/keep.txt") -ne 'untouched')) { throw 'Uninstall failed' }
       - uses: actions/upload-artifact@v6
         with:
           name: Vortex-Windows

@@ -1,4 +1,5 @@
-package dev.vortex;
+package dev.vortex.mixin;
+import dev.vortex.Vortex;
 import net.minecraft.client.Mouse;
 import net.minecraft.client.input.MouseInput;
 import org.spongepowered.asm.mixin.Mixin;

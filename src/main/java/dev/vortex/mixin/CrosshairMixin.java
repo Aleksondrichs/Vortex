@@ -1,4 +1,5 @@
-package dev.vortex;
+package dev.vortex.mixin;
+import dev.vortex.Vortex;
 import net.minecraft.client.gui.hud.InGameHud;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;

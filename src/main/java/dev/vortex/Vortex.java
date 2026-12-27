@@ -1,4 +1,5 @@
 package dev.vortex;
+import dev.vortex.mixin.OverlayAccess;
 
 import net.fabricmc.fabric.api.client.screen.v1.*;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -27,6 +28,8 @@ public final class Vortex implements ClientModInitializer {
     private static int original,applied;
     private static Object last;
     private static boolean started;
+    private static final boolean SMOKE="1".equals(System.getenv("VORTEX_SMOKE")) && FabricLoader.getInstance().isDevelopmentEnvironment();
+    private int frames;
     public static void click(int b){
         if(b==0||b==1)(b==0?left:right).add(System.nanoTime());
     }
@@ -61,7 +64,8 @@ public final class Vortex implements ClientModInitializer {
             long cut=System.nanoTime()-1000000000L;
             while(!left.isEmpty()&&left.peek()<cut)left.remove();
             while(!right.isEmpty()&&right.peek()<cut)right.remove();
-            if("1".equals(System.getenv("VORTEX_SMOKE")) && c.getOverlay()==null && c.currentScreen!=null){
+            if(SMOKE && c.getOverlay()==null && c.currentScreen!=null && ++frames>30){
+                tint(c);
                 System.out.println("VORTEX_READY "+c.currentScreen.getClass().getName());
                 c.scheduleStop();
                 return;
