@@ -16,3 +16,9 @@ Read [INSTALL.md](INSTALL.md) for running the Fabric preview. See [FEATURES.md](
 
 ## Guardrails for continuation
 Keep the game folder separate. Never stage game files, tokens, local addresses or imported art. Preserve the existing README introduction. Keep the mod usable independently of the launcher. Settings outside Vortex remain global. No remote service is required for the local address book.
+
+## Verified checkpoint · [Build 6](https://github.com/Aleksondrichs/Vortex/actions/runs/52042448941)
+
+Commit ed8dbe88d336481bc411af0b6daa51a0e01beb2b supersedes the broken startup in build 5. All three jobs passed. The Fabric package built, five profile and texture tests passed, Minecraft reached AccessibilityOnboardingScreen on a Linux virtual display and exited on request. The runner lacked a sound device. A disposable Windows install verified JAR identity and removal while preserving an unrelated file. The Windows test did not launch the game.
+
+Next session should exercise a world and verify the controls visually, including replacement textures and glint after profile changes. No two-client LAN test, signed standalone launcher, FPS measurement or on-device verification yet. Run all three jobs again after code changes.

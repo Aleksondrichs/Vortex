@@ -1424,11 +1424,11 @@ Create automated tests for:
 - [ ] Launcher installation
 - [ ] Dependency management
 - [ ] Installer upgrades
-- [ ] Safe uninstall
+- [x] Safe uninstall
 
 Manually test where the execution environment permits:
 
-- [ ] Launch Minecraft 1.21.11
+- [x] Launch Minecraft 1.21.11
 - [ ] Join a singleplayer world
 - [ ] Join a multiplayer server
 - [ ] Open the mod menu
@@ -1460,7 +1460,7 @@ MILESTONE 1
 - [x] Configuration saving
 - [~] Five independent profiles
 - [~] Basic HUD editor
-- [~] First successful Minecraft launch
+- [x] First successful Minecraft launch
 
 MILESTONE 2
 
