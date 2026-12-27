@@ -1,6 +1,6 @@
 from pathlib import Path
 import hashlib, urllib.request, json, zipfile
-out = Path('build/performance')
+out = Path('run/mods')
 out.mkdir(parents=True,exist_ok=True)
 for record in Path('installer/performance.lock').read_text().splitlines():
     name,url,digest=record.split('|')
